@@ -1,10 +1,4 @@
-/**
- * RFC 9457 problem+json for the plain node:http admin server — the admin
- * counterpart of @base/common's problemDetail() (which this package cannot
- * import: it only depends on @base/logger). Titles come from node's own
- * STATUS_CODES, so an "about:blank" problem always carries the official
- * phrase; `request_id` is the id the admin server echoed in X-Request-Id.
- */
+/** Build RFC 9457 responses without adding a dependency on @base/common. */
 import { STATUS_CODES, type ServerResponse } from "node:http";
 
 import { getRequestId } from "@base/logger";

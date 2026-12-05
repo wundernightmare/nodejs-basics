@@ -2,16 +2,8 @@ import { MethodNotAllowedException } from "@nestjs/common";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 /**
- * 405 for a known path with an undeclared method (RFC 9110 §15.5.6, with the
- * `Allow` header). Fastify routes by (method, path) and answers 404 for both
- * an unknown path and an unknown method; Schemathesis' `unsupported_method`
- * check — and any client — wants the difference. The `onRoute` hook collects
- * every route NestJS registers; when a request falls through to the 404
- * handler (`request.is404`) and its path matches a collected route under
- * another method, the hook sets `Allow` and hands a MethodNotAllowedException
- * to the exception layer, so the body is the same problem+json every other
- * error gets. Register before `app.init()` — routes are collected as they
- * appear.
+ * Return 405 with Allow for a known path under another method (RFC 9110).
+ * Register before app.init() so onRoute can collect the NestJS routes.
  */
 export function registerMethodNotAllowed(fastify: FastifyInstance): void {
   const routes = new Map<string, { pattern: RegExp; methods: Set<string> }>();

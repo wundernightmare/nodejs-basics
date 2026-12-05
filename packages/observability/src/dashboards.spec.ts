@@ -7,13 +7,7 @@ import { meta, testCase, workspaceRoot } from "@base/testing";
 
 import { METRIC_REGISTRY } from "./metrics.registry.js";
 
-/**
- * The provisioned Grafana dashboards and the alert rules are code too: they
- * read only names the registry lists, every app query is scoped by the
- * dashboard's $service / $instance variables (never a hard-coded job), and
- * every rate window is $__rate_interval (it follows the scrape interval; a
- * fixed [1m] breaks at 30 s scrapes and hides spikes at 5 s ones).
- */
+/** Require registered metrics, scoped queries, and scrape-relative rate windows. */
 const root = workspaceRoot();
 const DASHBOARDS = join(root, "docker/grafana/dashboards");
 

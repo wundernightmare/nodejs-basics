@@ -9,13 +9,7 @@ import { pgPoolProvider } from "./pg-pool.provider.js";
 import { PgUnitOfWork } from "./pg-unit-of-work.service.js";
 import { currentTransaction } from "./transaction.storage.js";
 
-/**
- * The pool and the unit of work against a Postgres that misbehaves: the path
- * to it goes through Toxiproxy, and each test breaks it in one way. What is
- * proven is what the service relies on during an incident — every wait is
- * bounded, a transaction that lost its connection is reported as failed and
- * wrote nothing, and the pool is usable again the moment the database is.
- */
+/** Verify bounded waits, transaction failure reporting, and recovery through Toxiproxy. */
 const infra = integration("postgres", "toxiproxy");
 
 async function timed<T>(run: () => Promise<T>): Promise<{ ms: number; outcome: T | Error }> {

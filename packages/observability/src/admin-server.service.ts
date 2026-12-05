@@ -1,40 +1,6 @@
 /**
- * AdminServerService
- *
- * Lightweight Node.js HTTP server on a dedicated admin/ops port (default: 9090,
- * controlled by ADMIN_PORT). Independent of the main HTTP application: no
- * Helmet, no CORS, none of the API middleware — probes and scrapes never show
- * up as traffic. NEVER expose this port to the public internet — restrict at
- * the firewall / network policy / k8s ingress layer.
- *
- *   GET    /metrics          Prometheus text format
- *   GET    /livez, /healthz  Liveness probe (200 OK)
- *   GET    /readyz           Readiness probe (200 ok|degraded / 503 not_ready)
- *   GET    /version          Build identity + start time / uptime
- *   GET    /admin/info       The same as /version                                — auth
- *   GET    /admin/config     Effective configuration, secrets redacted   (if configSnapshot is given) — auth
- *   GET    /admin/log-level  {level, base, expires_at, max_ttl}                  — auth
- *   PUT    /admin/log-level  ?level=debug&ttl=30m (or JSON {level, ttl}) — temporary; auth
- *   DELETE /admin/log-level  Revert to the base level now                        — auth
- *   GET    /admin/debug-subjects            Subjects being debugged {subjects, max_ttl}  — auth
- *   PUT    /admin/debug-subjects/{subject}  ?ttl=15m (required) — debug logs and a marked
- *                                           trace for one tenant / user, temporary; auth
- *   DELETE /admin/debug-subjects/{subject}  Stop now                                     — auth
- *   POST   /debug/heapdump   Capture a V8 heap snapshot        (if HeapSnapshotService)  — auth
- *   POST   /debug/report     Diagnostic report + heap snapshot (if CrashReportService)   — auth
- *   POST   /debug/cpu-profile ?seconds=10 (1..60) — a .cpuprofile of the process            — auth
- *
- * auth: `Authorization: Bearer <ADMIN_TOKEN>` (constant-time compare) when
- * ADMIN_TOKEN is set. Without a token the config loader refuses to start
- * unless ADMIN_HOST is loopback or ADMIN_INSECURE=true (local development,
- * docker/stack.yml); the listening log line then says `auth=off`.
- *
- * Errors are RFC 9457 application/problem+json — including 404 for unknown
- * routes and 405 (+ Allow) for known routes with the wrong method. Every
- * response echoes X-Request-Id (honoured from the client when sane) and every
- * problem body carries it as `request_id`.
- *
- * Mirrors libs/httpx/admin.go in golang-basics.
+ * Serve probes, metrics, and guarded diagnostics outside API middleware.
+ * Never expose this listener publicly. See the package README for routes.
  */
 import { getFips } from "node:crypto";
 import http from "node:http";
@@ -191,8 +157,6 @@ export class AdminServerService implements OnApplicationBootstrap, OnApplication
     });
     this.server = null;
   }
-
-  // ─── Routing ────────────────────────────────────────────────────────────────
 
   private buildRoutes(): RouteTable {
     const routes: RouteTable = new Map();
@@ -356,8 +320,6 @@ export class AdminServerService implements OnApplicationBootstrap, OnApplication
     }
     return methods;
   }
-
-  // ─── Handlers ───────────────────────────────────────────────────────────────
 
   private async readyz({ res }: AdminContext): Promise<void> {
     try {
@@ -629,8 +591,6 @@ export class AdminServerService implements OnApplicationBootstrap, OnApplication
     res.setHeader("Content-Disposition", `attachment; filename="${file}"`);
     this.sendJson(res, 200, profile);
   }
-
-  // ─── Helpers ────────────────────────────────────────────────────────────────
 
   private readBody(req: http.IncomingMessage): Promise<string> {
     return new Promise<string>((resolve, reject) => {

@@ -1,21 +1,6 @@
 /**
- * Centralised Valkey/Redis client configuration.
- *
- * Both consumers — the global Nest provider (`valkey.provider.ts`) and the
- * BullMQ connection factory (`bullmq-connection.factory.ts`) — funnel
- * through this builder so security, socket tunables, pool/retry shape, and
- * the reconnect curve are read from one VALKEY_* env surface.
- *
- * BullMQ has one quirk: ioredis blocking commands (`BRPOPLPUSH`, etc.)
- * cannot be retried by the client, so BullMQ requires
- * `maxRetriesPerRequest: null`. The builder exposes two derived helpers,
- * `toClientOptions` (for the regular Nest-managed Valkey) and
- * `toBullMqOptions` (forces null), so callers cannot accidentally pick the
- * wrong shape.
- *
- * With the defaults, a `redis://localhost:6379` URL with no extra env
- * keys yields a plaintext connection with `maxRetriesPerRequest=3` +
- * `lazyConnect` semantics.
+ * Build client options from the shared VALKEY_* registry. BullMQ requires
+ * maxRetriesPerRequest=null for blocking commands; use toBullMqOptions there.
  */
 import { readFileSync } from "node:fs";
 import type { ConnectionOptions as TlsConnectionOptions } from "node:tls";

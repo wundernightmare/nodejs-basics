@@ -10,14 +10,7 @@ import type { Proxy } from "@base/testing";
 import { ResilientClient } from "./resilient-client.js";
 import type { ResilientClientConfig } from "./resilient-client.js";
 
-/**
- * The client against a network that misbehaves. A real HTTP server (this
- * process) sits behind Toxiproxy; each test breaks the path in one way and
- * states what the caller sees, how long it takes, what the server received
- * and what the breaker concluded. The unit suite proves the rules against a
- * scripted dispatcher; this one proves they hold on real sockets, where a
- * timeout is a connection that says nothing and a reset is an RST.
- */
+/** Verify timing, retries, and breaker outcomes on real sockets through Toxiproxy. */
 const infra = integration("toxiproxy");
 
 async function timed<T>(run: () => Promise<T>): Promise<{ ms: number; outcome: T | Error }> {

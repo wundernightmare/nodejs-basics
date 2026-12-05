@@ -1,20 +1,6 @@
 /**
- * The memory of retroactive sampling: encoded spans in byte rings of a fixed
- * size.
- *
- * A shard is one ring of bytes, allocated once at its full size and never
- * grown. A span is appended as a record — a small header and the bytes of the
- * codec — and when the ring has no room the oldest records leave. Nothing
- * else is kept per span, so the size configured is the memory used, and it is
- * memory outside the JavaScript heap: the garbage collector never walks it.
- *
- * A trace lives in one shard (by a hash of its id, seeded per process — an id
- * that arrives over HTTP is the client's choice), so a trigger walks one ring
- * and not the whole buffer.
- *
- * The layout is the one of golang-basics' libs/otelx/retro and wundernightmare's
- * telemetry crate; the two rates (triggers of this process, triggers asked
- * for from outside) are the crate's.
+ * Store encoded spans in fixed off-heap rings, evicting oldest records. Seeded
+ * trace hashing selects one shard per trace, bounding both memory and lookups.
  */
 import { randomInt } from "node:crypto";
 

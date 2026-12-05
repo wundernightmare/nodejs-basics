@@ -34,8 +34,6 @@ DOCKER_BUILD_ARGS := "--load --build-arg HTTP_PROXY --build-arg HTTPS_PROXY --bu
 default:
     @just --list --unsorted
 
-# ── Workspace ─────────────────────────────────────────────────────────────────
-
 # A fresh clone to a running `just dev`: toolchain (mise.toml), pnpm (packageManager),
 # dependencies + git hooks (lefthook installs itself), apps/api/config.yaml, deps + schema.
 # Idempotent — rerun it after a pull that moved pins.
@@ -58,8 +56,6 @@ check:
 # Clean all build artefacts
 clean:
     pnpm clean:build
-
-# ── Infrastructure ────────────────────────────────────────────────────────────
 
 # Start deps (PostgreSQL :5432, Valkey :6379, Redpanda :9092) and migrate the database
 deps:
@@ -105,8 +101,6 @@ down-all:
     docker compose -f {{OBS}} down -v
     docker compose -f {{DEPS}} down -v
 
-# ── Development ───────────────────────────────────────────────────────────────
-
 # Start the api in watch mode (Vite rebuild → Node restart, scripts/dev.mjs). Run `just deps` first.
 dev:
     cd {{API}} && pnpm start:dev
@@ -126,8 +120,6 @@ build-watch APP="api":
 build:
     pnpm -r build
 
-# ── Application stack (api + worker images vs deps) ───────────────────────────
-
 # Build the app images, then run the whole stack (deps + api + worker)
 stack-up: deps
     docker compose -f docker/stack.yml up -d --build
@@ -136,8 +128,6 @@ stack-up: deps
 stack-down:
     docker compose -f docker/stack.yml down -v
     docker compose -f {{DEPS}} down -v
-
-# ── Security (AppSec) — tools pinned in mise.toml, installed by `just setup-sec` ─
 
 # One-time: install the AppSec toolchain via mise (idempotent)
 setup-sec:
@@ -172,8 +162,6 @@ sec-iac:
     set -euo pipefail
     find apps -name Dockerfile -print0 | xargs -0 -I{} mise exec -- hadolint --config .hadolint.yaml {}
 
-# ── Container CVE / SBOM / signing ────────────────────────────────────────────
-
 # Build a single app image locally (context = repo root). APP is api|worker.
 docker-build APP:
     docker build {{DOCKER_BUILD_ARGS}} -f apps/{{APP}}/Dockerfile -t nodejs-basics-{{APP}}:dev .
@@ -204,8 +192,6 @@ docker-sign IMAGE:
 docker-verify IMAGE:
     mise exec -- cosign verify --key "${COSIGN_PUBLIC_KEY:-cosign.pub}" --insecure-ignore-tlog=true {{IMAGE}}
 
-# ── Contracts — TypeSpec → OpenAPI → TS types (see README "Contracts") ────────
-
 # Regenerate every contract artefact from api/tsp: the OpenAPI document
 # (api/openapi3) and the TS types in packages/contracts. Commit the result.
 contracts:
@@ -231,8 +217,6 @@ contracts-check BASE="origin/master":
       fi
     done
     echo "contracts OK"
-
-# ── Tests — see README "Tests" (layers, harness, Allure, coverage) ───────────
 
 # Unit layer: vitest project `unit` (no services)
 test:
@@ -282,8 +266,6 @@ mutate:
 schemathesis:
     scripts/schemathesis.sh
 
-# ── Coverage — one number, three layers (scripts/cover.mjs) ───────────────────
-
 # Unit-layer coverage → .cover/unit
 cov-unit:
     node scripts/cover.mjs unit
@@ -310,16 +292,12 @@ cov-all:
     just cov-e2e
     just cov-check
 
-# ── Allure — one report from every layer's results ────────────────────────────
-
 # Single-file HTML report from ./allure-results (vitest + Playwright write there;
 # ALLURE_RESULTS_DIR redirects). categories.json + executor.json via scripts/allure-meta.sh.
 allure-report:
     scripts/allure-meta.sh allure-results
     mise exec -- pnpm exec allure generate --clean --single-file -o allure-report allure-results
     @echo "report: allure-report/index.html"
-
-# ── E2E (Playwright) ──────────────────────────────────────────────────────────
 
 # Install the Playwright test runner (API tests need no browsers)
 e2e-install:
@@ -342,8 +320,6 @@ e2e-spawn: deps
 # Open the last Playwright report
 e2e-report:
     cd e2e && pnpm report
-
-# ── k6 load tests ─────────────────────────────────────────────────────────────
 
 # Load-test the tasks API (needs the stack up: `just stack-up`).
 # PROFILE is one of smoke|load|stress|soak.

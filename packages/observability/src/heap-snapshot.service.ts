@@ -1,31 +1,6 @@
 /**
- * HeapSnapshotService
- *
- * Captures V8 heap snapshots, optionally uploads them to S3. Two triggers:
- *
- *   1. Signal (SIGUSR2) — `kill -USR2 <pid>` to capture on demand.
- *
- *   2. Near-OOM monitor — a periodic timer checks `heapUsed / heap_size_limit`
- *      against a configurable threshold. When the ratio is exceeded a
- *      snapshot is captured automatically.
- *
- *      For production OOM crashes Node's built-in flag is more reliable
- *      because it runs before the allocator gives up:
- *
- *        node --heapsnapshot-near-heap-limit=3 dist/main.js
- *
- *      Use both: the flag catches true OOM, this service catches "memory
- *      leak approaching the limit" before the crash.
- *
- * Environment variables:
- *   HEAP_SNAPSHOT_S3_BUCKET       Target S3 bucket. If absent, snapshots are
- *                                 written to /tmp only.
- *   HEAP_SNAPSHOT_S3_PREFIX       Key prefix inside the bucket. Default:
- *                                 "heap-snapshots".
- *   HEAP_OOM_THRESHOLD            Fraction of heap_size_limit that triggers
- *                                 a near-OOM snapshot. Default: 0.85.
- *   HEAP_OOM_POLL_INTERVAL_MS     How often to poll heap usage. Default:
- *                                 10000 (10 s).
+ * Capture snapshots on SIGUSR2 or near the heap limit, with optional S3 upload.
+ * Node's --heapsnapshot-near-heap-limit remains the last-resort OOM safeguard.
  */
 import { createReadStream, unlink } from "node:fs";
 import { hostname, tmpdir } from "node:os";

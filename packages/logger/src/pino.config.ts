@@ -1,28 +1,7 @@
 /**
- * Shared pino logger configured for:
- *  - ECS (Elastic Common Schema) log format
- *  - OpenTelemetry trace/span context injection via mixin: trace.id for a
- *    trace that is in the trace store, trace.unsampled_id for one that is not
- *    (a warn or error line of an unsampled trace exports it: trace-trigger.ts)
- *  - Request context (http.request.id) injection via mixin
- *  - ECS-compatible Fastify request/response serializers
- *  - Masking of private data in every attribute (redact.ts; LOG_REDACT_KEYS)
- *  - Sampling of repetitive trace/debug/info lines (`logSampler`, see log-sampler.ts)
- *  - A runtime-adjustable level (`logLevel`, see log-level.ts) and per-request
- *    debug logging (withDebugLogging() in @base/common)
- *
- * Pass directly to FastifyAdapter so Fastify and NestJS share one logger.
- *
- * Level handling: pino decides per level *method* — a disabled level is a
- * no-op function, so nothing downstream (mixin, hooks) ever runs for it.
- * To let one request bypass the level, the root logger is therefore pinned
- * at "trace" and the real decision happens in the `logMethod` hook:
- * `logLevel.enabled(level) || isDebugLogging()`. Every child (AppLogger
- * contexts, Fastify's req.log) inherits the hook, so the switch applies
- * everywhere without wrapping. Never set `pinoLogger.level` yourself — use
- * `logLevel.set()`.
- *
- * ECS field reference: https://www.elastic.co/guide/en/ecs/current/ecs-field-reference.html
+ * Configure ECS logs with correlation, redaction, sampling, and runtime levels.
+ * The root stays at trace because disabled pino methods bypass hooks; logMethod
+ * applies logLevel and debug contexts to every child. Never assign logger.level.
  */
 import { isSpanContextValid, trace, TraceFlags } from "@opentelemetry/api";
 import pino from "pino";
@@ -41,8 +20,6 @@ import {
   parseLogLevelStrict,
 } from "./log-level.js";
 
-// ─── Who writes the line ─────────────────────────────────────────────────────
-
 /** The ECS version the log lines follow — `ecs.version` in each one. */
 export const ECS_VERSION = "8.11.0";
 
@@ -57,8 +34,6 @@ export const serviceIdentity = {
   environment: process.env["NODE_ENV"] ?? "development",
 } as const;
 const serviceEnvironment = serviceIdentity.environment;
-
-// ─── ECS timestamp ───────────────────────────────────────────────────────────
 //
 // Pino's timestamp function must return a raw JSON fragment starting with a
 // comma: `,"key":value`. ECS uses "@timestamp" in ISO 8601 format.
@@ -66,8 +41,6 @@ const serviceEnvironment = serviceIdentity.environment;
 function ecsTimestamp(): string {
   return `,"@timestamp":"${new Date().toISOString()}"`;
 }
-
-// ─── Context mixin ────────────────────────────────────────────────────────────
 
 /** pino's level number of warn: from it up a line triggers its unsampled trace. */
 const WARN = 40;
@@ -99,8 +72,6 @@ function contextMixin(_merged: object, levelValue: number): Record<string, strin
 
   return fields;
 }
-
-// ─── ECS error helper ─────────────────────────────────────────────────────────
 //
 // Spreads ECS error.* fields directly into the root log object.
 // Use by spreading into the pino merge-object argument:
@@ -118,8 +89,6 @@ export function ecsError(err: unknown): Record<string, string | undefined> {
   };
 }
 
-// ─── ECS formatters ──────────────────────────────────────────────────────────
-
 const formatters: NonNullable<pino.LoggerOptions["formatters"]> = {
   level: (label: string) => ({ "log.level": label }),
   bindings: (bindings: pino.Bindings) => ({
@@ -131,8 +100,6 @@ const formatters: NonNullable<pino.LoggerOptions["formatters"]> = {
     "service.environment": serviceEnvironment,
   }),
 };
-
-// ─── ECS-compatible Fastify serializers ──────────────────────────────────────
 
 const serializers: NonNullable<pino.LoggerOptions["serializers"]> = {
   req(req: Record<string, unknown>) {
@@ -151,8 +118,6 @@ const serializers: NonNullable<pino.LoggerOptions["serializers"]> = {
     return { "http.response.status_code": res["statusCode"] };
   },
 };
-
-// ─── Dev pretty-print transport ───────────────────────────────────────────────
 //
 // In non-production environments pino-pretty runs in a worker thread (via
 // pino.transport) so it never blocks the main event loop.
@@ -176,8 +141,6 @@ const prettyTransport =
         },
       })
     : undefined;
-
-// ─── Runtime log level ────────────────────────────────────────────────────────
 
 function baseLevelFromEnv(): LogLevelName {
   const raw = process.env["LOG_LEVEL"];
@@ -259,8 +222,6 @@ export function buildPinoOptions(
     },
   };
 }
-
-// ─── Logger instance ──────────────────────────────────────────────────────────
 
 /**
  * Sampling of repetitive trace/debug/info lines (log-sampler.ts): per second

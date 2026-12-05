@@ -1,10 +1,3 @@
-/**
- * HealthService — minimal NestJS service.
- *
- * Demonstrates the most common DI pattern: a service injecting framework
- * services (here, ConfigService). Returned shape is the JSON the
- * HealthController serialises.
- */
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 

@@ -1,19 +1,4 @@
-/**
- * A real OpenTelemetry Collector running the configuration the repository
- * ships (docker/otel-collector/config.yaml), in front of a real Jaeger — for
- * the suite that asserts the tail-sampling policies
- * (packages/observability/src/tail-sampling.integration.spec.ts). The file is
- * copied in as it is: what is tested is the pair "image + config" that
- * docker/observability.yml runs.
- *
- *   const jaeger = await startJaeger();
- *   const collector = await startCollector(jaeger, { baselinePercent: 0 });
- *   // export to collector.otlpGrpc, then ask jaeger.traces(service)
- *
- * A collector that exits instead of becoming healthy has refused the
- * configuration: startCollector throws with its log — a failure of the file
- * under test, never a reason to skip.
- */
+/** Test the shipped collector image and config against real Jaeger; startup refusal fails. */
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 

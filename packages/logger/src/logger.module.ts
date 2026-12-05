@@ -2,10 +2,7 @@ import { Global, Module } from "@nestjs/common";
 
 import { AppLogger } from "./app-logger.service.js";
 
-/**
- * Global module — import once in AppModule, AppLogger is available for
- * injection in every feature module without re-importing.
- */
+/** Import once to provide AppLogger throughout the module graph. */
 @Global()
 @Module({
   providers: [AppLogger],

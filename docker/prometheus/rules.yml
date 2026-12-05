@@ -1,15 +1,5 @@
-# Starter alert rules (Prometheus rule format), loaded by docker/prometheus.yml
-# (rule_files). The same set as golang-basics' docker/observability/rules.yml,
-# on the same metric names — the metrics contract the two repos share.
-#
-# A starting point, not an SLO policy: thresholds are deliberately round and
-# `for:` windows short enough to see them fire locally. Copy into the
-# platform's rule repo and tune there. Every expression keys on the `service`
-# label the scrape config adds (prometheus.yml). Every app metric named here
-# and in the dashboard is checked against a live /metrics by the e2e suite
-# (e2e/tests/observability.spec.ts).
-#
-#   UI: http://localhost:9090/alerts
+# Example alerts on the shared metric contract; tune thresholds for deployment.
+# E2E verifies referenced application metrics against a live scrape.
 
 groups:
   - name: nodejs-basics-http

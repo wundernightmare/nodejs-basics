@@ -15,39 +15,13 @@ import {
 } from "./transaction.storage.js";
 
 /**
- * Pg-based UnitOfWork.
+ * Run work with an ambient transaction client. Nested calls join it unless
+ * savepoint=true. A caught statement failure still aborts the transaction;
+ * commit detects this and throws TransactionAbortedError.
  *
- *   const uow: IUnitOfWork;        // injected via UNIT_OF_WORK token
- *   await uow.runInTransaction(async () => {
- *     // every repository read/write inside this fn participates in the same tx —
- *     // they pick up the active PoolClient via currentTransaction()
- *   });
- *
- * A nested call joins the outer transaction (no savepoint): an error inside it
- * is the outer transaction's error. Catching it and carrying on does not undo
- * what the inner call wrote — and if a statement failed, Postgres has aborted
- * the whole transaction: COMMIT then rolls back, and runInTransaction rejects
- * with TransactionAbortedError instead of reporting a write that never happened.
- * With `{ savepoint: true }` the nested call runs in a savepoint instead: its
- * error undoes its own writes and the outer unit can carry on.
- *
- * Options (the same set as golang-basics' pgx.InTx):
- *   - `isolation`: the level of the transaction. A nested call that asks for a
- *     stricter level than the outer one runs at fails with TxOptionsError —
- *     the alternative is a use case that believes it is SERIALIZABLE and is not.
- *   - `retries`: run `fn` again after a serialization failure (40001) or a
- *     deadlock (40P01), with a short random pause. Outermost unit only (a
- *     nested one cannot be run again on its own: TxOptionsError).
- *
- * afterCommit(hook) (./transaction.storage) runs work once the outermost unit
- * has committed. The commit stands whatever a hook does: every hook runs, and
- * if one threw, runInTransaction rejects with AfterCommitError.
- *
- * Wire in AppModule (alongside DatabaseModule):
- *   { provide: UNIT_OF_WORK, useClass: PgUnitOfWork }
- *
- * Repositories should expose a `withTx` helper for writes and a `db()` helper
- * for reads — see the `tasks` example module for the canonical shape.
+ * Only outermost transactions may retry serialization failures or deadlocks;
+ * callbacks must be idempotent. Nested calls cannot increase isolation.
+ * afterCommit hooks cannot undo the commit and are not durable.
  */
 @Injectable()
 export class PgUnitOfWork implements IUnitOfWork {

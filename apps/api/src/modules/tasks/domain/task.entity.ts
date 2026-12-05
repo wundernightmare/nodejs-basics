@@ -1,11 +1,4 @@
-/**
- * Task — domain entity.
- *
- * Pure data structure. No NestJS, no Prisma, no HTTP. The only outside
- * concept it leans on is the optimistic-lock `version` field, which the
- * repository increments on every write (see TaskAlreadyArchivedError +
- * OptimisticLockConflictError mapping in app.ts ERROR_MAP).
- */
+/** Domain data without framework or transport dependencies. */
 
 export const TaskStatus = {
   ACTIVE: "ACTIVE",

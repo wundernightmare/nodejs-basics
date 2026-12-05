@@ -7,11 +7,7 @@ import { KafkaProducerService } from "@base/kafka";
 import { AdminServerService } from "@base/observability";
 import { integration, meta, testCase } from "@base/testing";
 
-/**
- * The api with DATABASE_URL alone: no VALKEY_URL, no KAFKA_BROKERS (unset
- * here even when `just test-integration` passes them) — Postgres is all it
- * needs.
- */
+/** The API requires only Postgres; optional integration variables are unset here. */
 const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("apps/api on Postgres alone (integration)", () => {

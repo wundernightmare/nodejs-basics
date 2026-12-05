@@ -1,20 +1,4 @@
-/**
- * Trace-context propagation over Kafka record headers (W3C `traceparent` /
- * `tracestate` / `baggage`, whatever the global propagator writes).
- *
- *   producer:  KafkaProducerService.send() → PRODUCER span `send <topic>`,
- *              its context injected into every message's headers;
- *   consumer:  traceKafkaMessage() → CONSUMER span `process <topic>`, a child
- *              of the producing span, active while the handler runs.
- *
- * So one trace runs from the API request through the broker into the worker
- * (and on into BullMQ — see @base/jobs traceJob()). Explicit spans instead of
- * an instrumentation library on purpose: none exists for
- * @confluentinc/kafka-javascript, and monkey-patching instrumentations never
- * see a module the Vite bundle has already imported.
- *
- * Attribute names follow the OTel messaging semantic conventions.
- */
+/** Propagate W3C context in record headers with explicit producer and consumer spans. */
 import type { KafkaJS } from "@confluentinc/kafka-javascript";
 import {
   type Attributes,

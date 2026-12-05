@@ -1,13 +1,3 @@
-/**
- * TasksModule — wires the hexagonal layers together.
- *
- * Provider patterns demonstrated:
- *   - useClass: bind a port (TASK_REPOSITORY) to its concrete implementation
- *   - useFactory: build a value from ConfigService (TASK_LIST_PAGE_SIZE)
- *
- * The schema is not the module's business: migrations/*.sql, applied by
- * apps/migrate before the app starts.
- */
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 

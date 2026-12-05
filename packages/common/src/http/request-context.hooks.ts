@@ -1,24 +1,7 @@
 /**
- * Fastify wiring for the per-request context contract:
- *
- *   - X-Request-Id: honoured from the client when sane (see isValidRequestId),
- *     generated otherwise, echoed on the response, and put in
- *     AsyncLocalStorage so every log line (`http.request.id`), every outbound
- *     call (ResilientClient) and every problem+json body (`request_id`) of
- *     the request carries it.
- *   - X-Debug-Token: when a DEBUG_TOKEN is configured and the request carries
- *     it (constant-time compare), the request runs with debug logging on —
- *     every log line passes whatever the current level — and the response
- *     says so with `X-Debug-Logging: on`. A wrong or missing token is ignored
- *     silently: the API port is public and must not become an oracle.
- *   - A request whose server span belongs to a debug trace (utils/debug-trace.ts:
- *     an upstream service accepted its own debug token) runs with debug
- *     logging on as well; nothing in the response says so.
- *
- * Usage in main.ts:
- *
- *   const adapter = new FastifyAdapter({ genReqId: genRequestId, ... });
- *   registerRequestContext(adapter.getInstance(), { debugToken: process.env.DEBUG_TOKEN });
+ * Establish request IDs, deadlines, and debug logging in AsyncLocalStorage.
+ * Invalid request IDs are replaced. Invalid debug tokens are ignored without
+ * revealing whether they match; trusted debug spans enable logging silently.
  */
 import type { IncomingMessage } from "node:http";
 

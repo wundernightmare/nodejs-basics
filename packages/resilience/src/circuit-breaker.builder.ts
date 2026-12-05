@@ -1,26 +1,7 @@
 /**
- * Shared circuit-breaker primitive for DB / cache / broker clients.
- *
- * `@base/resilient-client` already wraps every outbound HTTP call in
- * opossum — the HTTP paths therefore fast-fail within 5 s when a
- * downstream is dead and stop hammering it while the breaker is open.
- * The storage drivers (pg, cassandra-driver, iovalkey, librdkafka) have
- * no equivalent: without one a totally-dead Postgres primary or Valkey
- * cluster would retry every request up to the `withRetry` budget, chew
- * through pool slots, and tail-latency an entire replica set into
- * timing out instead of 503-ing cleanly.
- *
- * This module exposes one `DependencyCircuitBreaker` per storage
- * dependency. The breaker tracks a sliding error window across all
- * callers that share the instance; opening it once fast-fails every
- * subsequent call with `ServiceUnavailableException` until the reset
- * timeout elapses and opossum lets through a single half-open probe.
- *
- * Intentional scope limit: this is NOT an app-level retry — callers
- * that want retries still go through `withRetry(action, policy)`. The
- * two compose naturally: wrap `withRetry` inside `breaker.execute`, or
- * the other way round depending on whether you want retries to count
- * against the breaker's error budget (inside → yes, outside → no).
+ * Share one opossum breaker per dependency. Open breakers reject calls until
+ * a half-open probe. Wrapping retries inside counts every attempt; wrapping
+ * the breaker around retries counts the logical call once.
  */
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";

@@ -1,12 +1,4 @@
-/**
- * Storage abstraction for IdempotencyInterceptor.
- *
- * Implementations:
- *   - ValkeyIdempotencyStore (provided here) — Redis/Valkey-backed.
- *   - PgIdempotencyStore — Postgres, for an api without Valkey.
- *   - In-memory store for tests.
- *   - Anything else satisfying the interface.
- */
+/** Storage contract for idempotency claims and completed responses. */
 import type { Provider } from "@nestjs/common";
 import { Inject, Injectable } from "@nestjs/common";
 import type { Redis as Valkey } from "iovalkey";

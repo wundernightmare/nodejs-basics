@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-# allure-meta.sh <results-dir> — drop the report-wide Allure metadata into a
-# results directory right before `allure generate`:
-#
-#   categories.json  — tracked in allure/categories.json: how failures are
-#                      bucketed (product defect vs infrastructure vs flaky)
-#   executor.json    — who ran this: the CI system, its build number and URL
-#                      (GitHub Actions / GitLab CI from their env; "local"
-#                      with `git describe` otherwise), so the report links
-#                      back to the run and history keys on the build order.
-#
-# Used by `just allure-report` and the allure-report CI jobs. CI context is
-# read from the environment only — never inline `github.*` into a run: step.
+# Write tracked failure categories and CI or local executor metadata before
+# generating an Allure report. CI context comes only from environment variables.
 set -euo pipefail
 
 results="${1:?usage: allure-meta.sh <results-dir>}"

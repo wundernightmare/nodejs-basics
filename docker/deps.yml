@@ -1,18 +1,4 @@
-# Local development dependencies.
-#
-# Services:
-#   postgres   — PostgreSQL 18              localhost:5432
-#   valkey     — Redis-compatible cache     localhost:6379
-#   redpanda   — Redpanda (Kafka)           localhost:9092
-#
-# Usage (from repo root):
-#   just deps        |  docker compose -f docker/deps.yml up -d
-#   just down-deps   |  docker compose -f docker/deps.yml down
-#
-# App config (config.yaml or env):
-#   DATABASE_URL:  postgresql://app:app@localhost:5432/app
-#   VALKEY_URL:    redis://localhost:6379
-#   KAFKA_BROKERS: localhost:9092
+# Shared local Postgres, Valkey, and Redpanda; start with `just deps`.
 
 name: nodejs-basics-deps
 

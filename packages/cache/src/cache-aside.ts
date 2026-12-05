@@ -42,23 +42,9 @@ export function jitter(ttlMs: number, random: () => number = Math.random): numbe
 }
 
 /**
- * The cache-aside (lazy-loading) pattern over a Valkey client — the same rules
- * as golang-basics' valkey.Aside:
- *
- *   const cache = new CacheAside(valkey, { logger });
- *   const { value, hit } = await cache.get(`task:${id}`, 60_000, () => repo.find(id));
- *   // after the write to the source of truth has committed:
- *   await afterCommit(() => cache.tombstone(`task:${id}`, 5_000));
- *
- * - Concurrent misses on one key share a single load (singleflight): a hot key
- *   expiring does not turn into N identical queries. Waiters receive the same
- *   value — treat it as read-only.
- * - The fill is a SET NX with ttl ±10 %: it never overwrites a tombstone, so a
- *   load that raced an invalidation cannot resurrect stale data.
- * - Corrupt entries are replaced only if unchanged since the lookup. Lookup
- *   failures skip the cache fill; loader errors propagate unchanged.
- *
- * Values are JSON; a loader that returns undefined is not cached.
+ * Cache JSON values with shared loads and jittered TTLs. Waiters receive the
+ * same read-only value. Tombstones prevent an older load from restoring stale
+ * data. Lookup failures skip the fill; undefined results are not cached.
  */
 type LookupResult =
   | { kind: "hit"; value: unknown }

@@ -5,15 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AdminServerService } from "@base/observability";
 import { integration, loadOpenAPI, meta, testCase } from "@base/testing";
 
-/**
- * The contract layer: the real application (createApp — the same wiring
- * main.ts listens with) against the real deps, driven through fastify's
- * `inject` (no port), and every exchange validated against the OpenAPI
- * document emitted from api/tsp. A handler that drifts from the contract
- * fails here; what the schema can express (bad input → 400 problem in the
- * right shape, every declared status) Schemathesis generates on top
- * (`just schemathesis`), so this suite owns the behaviour, not the fuzzing.
- */
+/** Validate the real app's exchanges against the generated OpenAPI contract. */
 const infra = integration("postgres", "valkey", "kafka");
 const contract = loadOpenAPI("openapi3/tasks.openapi.yaml");
 const NUL = String.fromCodePoint(0);

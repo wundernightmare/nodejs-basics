@@ -1,45 +1,14 @@
 /**
- * OutboxRelay — publishes the outbox to Kafka, at least once.
+ * Publish SKIP LOCKED batches at least once and delete them after commit.
+ * Retryable send failures leave rows unchanged; rejected records accumulate
+ * attempts and eventually remain for operator action. Retries may reorder keys.
  *
- * Every OUTBOX_POLL_INTERVAL_MS (sooner while there is a backlog) one
- * transaction takes up to OUTBOX_BATCH_SIZE rows with FOR UPDATE SKIP LOCKED,
- * sends them and deletes them. SKIP LOCKED lets every replica run a relay
- * without two of them sending the same row. Sent rows are deleted; a failed
- * send is judged by the @base/kafka error registry (KAFKA_SEND_ERRORS):
+ * Kafka acknowledgements occur inside the batch transaction, whose timeout must
+ * stay below the database idle-in-transaction limit. Consumers must be
+ * idempotent because a crash after acknowledgement can republish a batch.
  *
- *   - retryable (broker down, queue full, reconnecting, topic not provisioned
- *     yet, unknown): the row stays as it is and goes out on a later pass —
- *     never counted, so no outage or back-pressure can dead-letter an event;
- *   - not retryable (`rejected`: too large, invalid): a poison row — `attempts + 1` and `last_error`; after OUTBOX_MAX_ATTEMPTS it is
- *     left in the table for an operator (the `outbox_dead` gauge) instead of
- *     being retried forever.
- *
- * Any failure backs the relay off (up to 30 s). A row that is retried gives
- * up its order relative to later rows of its key.
- *
- * The batch's transaction stays open while Kafka acknowledges — up to
- * message.timeout.ms (30 s) when the broker is slow. Keep that below
- * DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS (60 s): past it Postgres kills the
- * session, COMMIT fails, and every slow batch is sent again forever.
- *
- * At least once, not exactly once: a crash between the broker's ack and the
- * COMMIT sends the batch again — consumers are idempotent (the worker's BullMQ
- * jobId is the task id). Order holds per relay for rows of one key, not
- * across replicas.
- *
- * Each record is sent in the trace context stored with its row, so the
- * `send` span is a child of the request that wrote it and the consumer's
- * `process` span follows (@base/kafka traceparent headers).
- *
- * Metrics (the contract shared with golang-basics), refreshed by one query at
- * the end of every pass — never by the scrape, so N scrapers or N replicas do
- * not each count the table on their own schedule:
- *   outbox_pending              rows still to be published
- *   outbox_dead                 rows given up on (OUTBOX_MAX_ATTEMPTS rejections)
- *   outbox_oldest_age_seconds   age of the oldest pending row (0 when empty)
- * Alert on the age, not the count: a backlog that moves is fine, an event
- * older than a minute means the broker (or the relay) is stuck. The sends
- * themselves are kafka_producer_records_total.
+ * Preserve each row's trace context. Refresh table metrics once per relay pass,
+ * not per scrape. Alert on oldest pending age rather than backlog size.
  */
 import {
   type BeforeApplicationShutdown,

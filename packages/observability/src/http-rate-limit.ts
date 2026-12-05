@@ -1,30 +1,10 @@
 /**
- * Inbound rate limit for the API listener — the server protecting itself, not
- * a quota system: a token bucket for everything (`HTTP_RATE_LIMIT`) and one
- * per client address (`HTTP_RATE_LIMIT_PER_CLIENT`). Off unless a rate is set;
- * then a request over the limit is answered 429 application/problem+json with
- * `Retry-After` (whole seconds, rounded up) and counted in
- * `http_rate_limited_total{scope}` (`global` | `client`).
+ * Protect the API with global and per-client token buckets, returning 429 with
+ * Retry-After. Per-client rejection does not consume global capacity. Bound
+ * client state by evicting full buckets or rejecting newcomers.
  *
- * The contract is golang-basics' (libs/httpx/ratelimit.go):
- *   - buckets start full; `burst` 0 means max(1, ceil(rate));
- *   - the client's bucket is asked first: a client refused there does not
- *     take a token from the global bucket (it cannot starve the others);
- *   - the client table is bounded (`HTTP_RATE_CLIENTS_MAX`): when full, the
- *     buckets that have refilled completely are dropped; if that frees
- *     nothing, a NEW client is refused (scope `client`, Retry-After 1) —
- *     known clients keep their state, memory stays bounded under a flood of
- *     addresses;
- *   - the admin listener (probes, /metrics) is a different server and is
- *     never limited. Nothing on the API listener is exempt.
- *
- * A client is `request.ip`: the peer address, or — behind a proxy listed in
- * `HTTP_TRUSTED_PROXIES` (Fastify `trustProxy`) — the first address of
- * X-Forwarded-For that is not a trusted proxy. Without that setting every
- * request through a load balancer is one client.
- *
- * Register it after registerHttpInstrumentation: a refused request is still
- * counted in http_requests_total{status="429"} and logged.
+ * Client identity follows request.ip and trusted proxies. Register after HTTP
+ * instrumentation so rejected requests remain visible. Admin routes are exempt.
  */
 import { metrics } from "@opentelemetry/api";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";

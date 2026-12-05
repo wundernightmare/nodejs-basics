@@ -1,20 +1,6 @@
 /**
- * Integrations a service can be started without. Setting an integration's
- * connection variable turns it on — there is no second switch to get wrong:
- * the api with DATABASE_URL alone runs on Postgres. Everything not listed
- * here is the core: a service without it does not start.
- *
- * The app composes its module tree from integrationEnabled() (apps/api/src/
- * app.module.ts): an integration that is off is never connected to, and what
- * depended on it runs on a substitute — never registered only to throw when
- * called. Each process reports what it runs with at startup
- * (`integrations.resolved`, the `app_integration_enabled` gauge).
- *
- * The loader closes the gaps a missing variable could slip through: another
- * variable of the group set without the connection one (`VALKEY_PASSWORD`
- * without `VALKEY_URL` — a typo, a secret without its ConfigMap) fails the
- * start, and so does an integration the app declares it needs
- * (LoadOptions.requires — the worker).
+ * A connection variable enables its optional integration. Related settings
+ * without that variable, or a missing required integration, fail startup.
  */
 import { type ConfigGetter, processEnv, readString } from "./config.values.js";
 

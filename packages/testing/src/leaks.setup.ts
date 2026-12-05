@@ -1,19 +1,7 @@
 /**
- * Leak check of the unit layer — vitest setup file. After a spec file's tests
- * it fails the file when something the tests started still keeps the event
- * loop alive: a server never closed, a socket, an interval, a child process.
- * The counterpart of golang-basics' testx.Main (goleak) — there a goroutine,
- * here a handle.
- *
- * Only what holds the loop open counts (process.getActiveResourcesInfo): an
- * unref'ed timer or a promise that never settles keeps nothing alive and is
- * not reported — which is why this is not vitest's detectAsyncLeaks, which
- * reports every such promise, a library's module-level ones included.
- *
- * Handles that are just finishing (a closed server's socket) get a moment:
- * the check retries before it fails. LEAK_CHECK=trace adds where each leaked
- * handle was created (slower: every async resource gets a stack);
- * LEAK_CHECK=off switches the check off.
+ * Fail suites that leave event-loop handles open after a grace period.
+ * Unref'ed resources and unsettled promises do not count. LEAK_CHECK=trace
+ * records allocation stacks; LEAK_CHECK=off disables the check.
  */
 import { createHook } from "node:async_hooks";
 import { setTimeout as delay } from "node:timers/promises";

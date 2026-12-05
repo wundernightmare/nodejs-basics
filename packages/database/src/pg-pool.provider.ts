@@ -32,18 +32,8 @@ export const PG_BREAKER = Symbol("PG_BREAKER");
 const logger = pinoLogger.child({ "log.logger": "PgPool" });
 
 /**
- * Resolve the `Pool` constructor the app should use.
- *
- * With `DATABASE_USE_NATIVE=true` we ask pg for the libpq-backed
- * variant: `require('pg').native.Pool`. libpq handles multi-host
- * URIs + `target_session_attrs=read-write` — our single-process path
- * to automatic primary discovery on failover. The pure-JS parser
- * (pg-connection-string) cannot parse CSV host lists.
- *
- * Falls back to the pure-JS Pool with a warning when native is
- * requested but missing. Never crashes the pod on that — a broken
- * pg-native install should be visible via logs, not via a
- * CrashLoopBackOff that hides the actual misconfiguration.
+ * Select the libpq-backed pool for multi-host primary discovery when native
+ * support is requested. If unavailable, warn and use the pure-JS pool.
  */
 function resolvePoolCtor(useNative: boolean): typeof Pool {
   if (!useNative) return Pool;

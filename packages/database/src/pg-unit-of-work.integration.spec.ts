@@ -7,13 +7,7 @@ import { PgUnitOfWork, TransactionAbortedError } from "./pg-unit-of-work.service
 import { afterCommit } from "./transaction.storage.js";
 import { currentTransaction, TransactionEndedError } from "./transaction.storage.js";
 
-/**
- * The unit of work against a real Postgres (DATABASE_URL from `just deps` or
- * the CI service): a transaction commits as one, rolls back as one, and the
- * ambient client is visible to everything that runs inside it. The pool is
- * the plain pg.Pool the provider builds; isolation is a unique table, never
- * a fresh database.
- */
+/** Verify atomic transactions and ambient-client behavior against real Postgres. */
 const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("PgUnitOfWork (integration)", () => {

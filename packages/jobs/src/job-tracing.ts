@@ -1,16 +1,4 @@
-/**
- * Trace-context propagation through BullMQ jobs, without BullMQ's own
- * `telemetry` option: that one (bullmq-otel) also traces the worker's
- * internal loops — a root span per `getNextJob` poll and stalled-job check.
- *
- * The carrier travels in the job's `opts.telemetry.metadata` — the field
- * BullMQ reserves for exactly this and persists with the job — so job data
- * stays the caller's payload.
- *
- *   enqueue:  addTraced(queue, name, data, opts) → PRODUCER span `send <queue>`
- *   process:  traceJob(job, fn)                  → CONSUMER span `process <queue>`,
- *             a child of the enqueuing span
- */
+/** Propagate context in BullMQ's reserved metadata without tracing its internal polling loops. */
 import {
   type Attributes,
   context,

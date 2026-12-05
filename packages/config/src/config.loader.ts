@@ -1,33 +1,7 @@
 /**
- * YAML configuration loader for NestJS ConfigModule.
- *
- * Reads a YAML file (default: config.yaml in CWD, or APP_CONFIG_FILE path)
- * and back-fills any key that is not already present in process.env.
- * Environment variables always take precedence over file values.
- *
- *   Priority (highest → lowest):
- *     1. Environment variables (set before process start)
- *     2. Structured YAML key  (e.g. database.url → DATABASE_URL)
- *     3. Flat YAML key        (e.g. DATABASE_URL: value)
- *     4. Default values in the registry
- *
- * Then it validates, and throws ONE startup error listing every problem: a
- * YAML key no registry entry has (a typo would otherwise be silently
- * ignored), a value that does not parse as the entry's `type` (an int, a
- * bool, an enum, …, within its bounds), a missing `required` key.
- *
- * There are no profiles / layered files and no hot reload, on purpose: one
- * file per deployment (a ConfigMap) plus env overrides is all a container
- * needs, and a value that changes under a running process is a restart,
- * mounted secrets included.
- *
- * Usage: the apps call yamlConfigLoader() from their first import
- * (src/boot.ts), before any other module loads, and wire it into
- *   ConfigModule.forRoot({ load: [yamlConfigLoader] })
- *
- * The loader also remembers where each registered key came from, so
- * configSnapshot() can show an operator the effective configuration with its
- * provenance (GET /admin/config on the admin server, secrets redacted there).
+ * Merge environment, structured YAML, flat YAML, then registry defaults.
+ * Validate all inputs together and retain provenance for configSnapshot().
+ * Configuration is immutable until restart; profiles and hot reload are absent.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeSync } from "node:fs";

@@ -87,7 +87,7 @@ high-signal, easy-to-miss bits.
   drops Allure and the integration project when `STRYKER_MUTATOR_WORKER` is
   set; the runner plugin is named by path because Stryker's
   `@stryker-mutator/*` glob looks next to its own package under pnpm.
-  `thresholds.break` is a ratchet (50 at 56.8 %). **vitest stays on 4.x until
+  `thresholds.break` is a ratchet. **vitest stays on 4.x until
   @stryker-mutator/vitest-runner supports vitest 5** — under 5.0.0 the runner
   reports nearly every mutant as survived.
 - **Contracts are generated, never edited**: `api/tsp/*.tsp` is the source;
@@ -141,10 +141,8 @@ high-signal, easy-to-miss bits.
   own `OTEL_SERVICE_NAME`; it imports nothing that reads env) — so modules that
   read `process.env` on load see `config.yaml`. Same in `apps/worker`.
   `env.registry.spec.ts` pins the order.
-- **Comments carry what the code in front of the reader does not** — a
-  reason, an invariant, a contract — and never restate a name, a type or the
-  next lines. The rules are CONTRIBUTING "Comments"; read them before writing
-  or reviewing a comment.
+- **Comments carry what the code does not** — a reason, an invariant, or a
+  contract. Follow AGENTS.md and the repository-specific rules in CONTRIBUTING.
 - **Config values**: a new registry entry gets its `type` (+ `min`/`max`) and
   its `default` — the only one: read it with
   `readInt/readNumber/readBool/readJson/readString(config, KEY)` from

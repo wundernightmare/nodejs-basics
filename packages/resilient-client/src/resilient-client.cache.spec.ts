@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CachedBodyReadable, MemoryCache, ValkeyCache } from "./resilient-client.cache.js";
 import type { CachedEntry, ValkeyLike } from "./resilient-client.cache.js";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function makeEntry(overrides: Partial<CachedEntry> = {}): CachedEntry {
   return {
     statusCode: 200,
@@ -15,8 +13,6 @@ function makeEntry(overrides: Partial<CachedEntry> = {}): CachedEntry {
     ...overrides,
   };
 }
-
-// ─── MemoryCache ─────────────────────────────────────────────────────────────
 
 describe("MemoryCache", () => {
   let cache: MemoryCache;
@@ -96,8 +92,6 @@ describe("MemoryCache", () => {
   });
 });
 
-// ─── ValkeyCache ─────────────────────────────────────────────────────────────
-
 describe("ValkeyCache", () => {
   let valkey: ValkeyLike;
   let cache: ValkeyCache;
@@ -168,8 +162,6 @@ describe("ValkeyCache", () => {
     expect(valkey.get).toHaveBeenCalledWith("custom:mykey");
   });
 });
-
-// ─── CachedBodyReadable ───────────────────────────────────────────────────────
 
 describe("CachedBodyReadable", () => {
   const data = { hello: "world" };

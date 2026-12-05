@@ -1,34 +1,8 @@
 #!/usr/bin/env node
 /**
- * dev.mjs — watch mode for an app: rebuild on change, restart on rebuild.
- *
- *   cd apps/api && pnpm start:dev            # = node ../../scripts/dev.mjs
- *   cd apps/api && pnpm start:debug          # + --inspect on the app process
- *   just dev | just dev-worker               # from the repo root
- *
- * One Vite watcher, one app process, no extra dependency:
- *   - `vite build --watch` rebuilds dist/main.js whenever a file of the app
- *     OR of any bundled @base/* package changes (they are bundled from src/,
- *     see vite.app.config.ts), in tens of milliseconds.
- *   - after every *successful* build this script restarts the app: SIGTERM
- *     (the app's graceful shutdown runs), wait for exit, spawn again. The
- *     restart is driven by Vite's "built in" line, not by a file watcher on
- *     dist/, so a half-written bundle is never started and a save with a
- *     syntax/type error shows up as a Vite error while the last good build
- *     keeps running.
- * Ctrl-C stops both.
- *
- * `--admin-port=<n>` sets ADMIN_PORT for the app unless the environment
- * already does: the apps' `start:dev` scripts pass the host ports the
- * docker stack publishes (api 9091, worker 9093), so the api and the worker
- * run side by side, stay off 9090 (Cockpit on Fedora; Prometheus) and are
- * scraped by the local Prometheus the same way whether they run here or in
- * `just stack-up`.
- *
- * Two more defaults of a laptop, again unless the environment sets them:
- * ADMIN_INSECURE=true (the admin listener binds every interface without a
- * token — the local Prometheus scrapes it through host.docker.internal) and
- * HTTP_SHUTDOWN_DELAY_MS=0 (no load balancer to wait for on a restart).
+ * Rebuild on change and restart only after a successful build, preserving the
+ * last good process on errors. Remaining arguments pass to Node. Environment
+ * overrides the local admin-port, insecure-admin, and shutdown-delay defaults.
  */
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";

@@ -22,17 +22,7 @@ const dbRateLimiterProvider: FactoryProvider<DbRateLimiter> = {
     new DbRateLimiter(buildDbRateLimiter(config)),
 };
 
-/**
- * Global module exposing a tuned PG pool, optional read-only pool, shared
- * circuit breaker, and per-tenant rate limiter. DatabaseLifecycleService
- * closes the pools on shutdown.
- *
- * NOT included: an ORM service — bring your own (Prisma, Drizzle, plain pg).
- * The pool exposed at PG_POOL is the same instance you'd hand to your ORM's
- * adapter (e.g. `new PrismaPg(pool.options)`).
- *
- * See README for the recommended UnitOfWork + transactionStorage pattern.
- */
+/** Provide pools and database safeguards; ORM integration remains application-owned. */
 @Global()
 @Module({
   providers: [

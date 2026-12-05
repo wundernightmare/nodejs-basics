@@ -8,12 +8,7 @@ import { meta, testCase, workspaceRoot } from "@base/testing";
 import { parseConfigValue } from "./config.values.js";
 import { ENV_REGISTRY } from "./env.registry.js";
 
-/**
- * The registry is only worth something if it is complete: an unregistered key
- * cannot be set from structured YAML, is missing from /admin/config, and is
- * invisible to whoever configures the service. This spec reads the runtime
- * sources and fails on any key they read that the registry does not list.
- */
+/** Reject configuration reads missing from the registry. */
 const root = workspaceRoot();
 
 /** Runtime TypeScript under packages/<pkg>/src and apps/<app>/src (no specs, no generated code, no test harness). */

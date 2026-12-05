@@ -7,14 +7,8 @@ packages:
 # pnpm (11+) no longer reads the `pnpm` field in package.json — overrides and
 # build-script approvals live here now (see https://pnpm.io/settings).
 
-# Overrides are floors, written as caret ranges: `pnpm update` still moves them
-# inside the major, and the release-age window still applies. Two kinds:
-# - one copy of a package whose types cross package boundaries (duplicate
-#   fastify / zod / OTel copies make structurally identical types unassignable);
-# - transitive CVEs pinned out (see CLAUDE.md "AppSec"); waivers that can't be
-#   pinned out go in osv-scanner.toml / .grype.yaml instead.
-# Drop an entry once `pnpm why -r <name>` shows nothing, or the dependents
-# already require the floor.
+# Overrides enforce one copy of boundary-crossing types or a CVE-fixed floor.
+# Caret ranges allow later fixes. Remove entries when dependents no longer need them.
 overrides:
   fastify: ^5.12.6
   zod: ^4.6.6

@@ -25,8 +25,6 @@ describe("logUrl", () => {
   });
 });
 
-// ─── matchesSelector ──────────────────────────────────────────────────────────
-
 describe("matchesSelector", () => {
   it("matches an exact URL with a full selector", () => {
     expect(matchesSelector("https://example.com/foo", "https://example.com/foo")).toBe(true);
@@ -71,8 +69,6 @@ describe("matchesSelector", () => {
   });
 });
 
-// ─── extractBaseUrl ───────────────────────────────────────────────────────────
-
 describe("extractBaseUrl", () => {
   it("extracts origin from a full https URL", () => {
     expect(extractBaseUrl("https://api.example.com/foo?bar=1")).toBe("https://api.example.com");
@@ -92,8 +88,6 @@ describe("extractBaseUrl", () => {
     expect(() => extractBaseUrl("not-a-url")).toThrow("Cannot derive base URL");
   });
 });
-
-// ─── ConfigAdapters ───────────────────────────────────────────────────────────
 
 describe("StaticConfigAdapter", () => {
   it("returns the provided targets array", () => {
@@ -115,8 +109,6 @@ describe("FunctionConfigAdapter", () => {
     expect(adapter.load()[0]!.name).toBe("t2");
   });
 });
-
-// ─── ResilientPool ─────────────────────────────────────────────────────────────
 //
 // Uses a real local HTTP server so no mock injection into ResilientPool internals is needed.
 

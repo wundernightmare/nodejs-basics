@@ -23,9 +23,7 @@ env:
   GHCR: ${{ vars.GHCR || 'ghcr.io' }}
 
 jobs:
-  # Single source of truth: every pin below is read out of mise.toml (and the
-  # pnpm pin out of package.json) by scripts/mise-pins.sh. Nothing in this
-  # file hard-codes a tool version or a Dockerfile list.
+  # Publish tool pins and the Dockerfile list for downstream jobs.
   versions:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -29,18 +29,7 @@ const consoleLogger: Logger = {
   },
 };
 
-// ─── Config ───────────────────────────────────────────────────────────────────
-
-/**
- * Configuration for a single outbound target (resource group).
- *
- * The `selector` uses `{placeholder}` for variable URL segments:
- *   "://graph.facebook.com{pixel_id}/events"
- *   "://googleads.googleapis.com"
- *
- * Incoming request URLs are matched against selectors in declaration order.
- * First match wins.
- */
+/** Target policy selected by the first matching URL pattern; braces match variable segments. */
 export interface OutboundTargetConfig {
   /** Logical identifier — used as metric label and for lookup. */
   name: string;
@@ -63,8 +52,6 @@ export interface OutboundTargetConfig {
   fallback?: FallbackFn;
   adaptiveConcurrency?: AdaptiveConcurrencyConfig;
 }
-
-// ─── Config adapters ─────────────────────────────────────────────────────────
 
 /**
  * Decouples target config from any specific runtime (NestJS, plain Node, tests).
@@ -94,8 +81,6 @@ export class FunctionConfigAdapter implements ConfigAdapter {
     return this.getter();
   }
 }
-
-// ─── ResilientPool ────────────────────────────────────────────────────────────
 
 interface PoolMetrics {
   requestDuration: Histogram;
@@ -315,8 +300,6 @@ export class ResilientPool {
     this.#logger.info({ "outbound.in_flight": 0 }, "ResilientPool: shutdown complete");
   }
 
-  // ─── Private ─────────────────────────────────────────────────────────────
-
   #resolveTarget(url: string): { name: string; client: ResilientClient } | undefined {
     for (const { name, selector } of this.#selectors) {
       if (matchesSelector(url, selector)) {
@@ -396,8 +379,6 @@ export class ResilientPool {
   }
 }
 
-// ─── Helpers (exported for testing) ──────────────────────────────────────────
-
 /**
  * Matches a full URL against a selector pattern.
  * `{placeholder}` wildcards in the selector match any characters.
@@ -427,8 +408,6 @@ export function extractBaseUrl(selector: string): string {
   if (!match) throw new Error(`Cannot derive base URL from selector: "${selector}"`);
   return match[1] ?? "";
 }
-
-// ─── Internal ─────────────────────────────────────────────────────────────────
 
 /** Polls the predicate every 50 ms until it's true or the deadline passes. */
 function waitFor(predicate: () => boolean, timeoutMs: number): Promise<void> {

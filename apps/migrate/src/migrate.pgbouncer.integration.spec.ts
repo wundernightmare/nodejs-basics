@@ -9,12 +9,7 @@ import { integration, meta, type PgBouncer, startPgBouncer, testCase, unique } f
 
 import { loadMigrations, migrate } from "./migrate.js";
 
-/**
- * The runner through a transaction-pooling PgBouncer: every statement may
- * land on a different server connection, so a session advisory lock would be
- * taken on one and "released" on another — and stay held by nobody. The
- * runner's lock belongs to the transaction that applies a file.
- */
+/** Transaction pooling requires transaction-scoped advisory locks. */
 const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("migrate behind PgBouncer (integration)", () => {

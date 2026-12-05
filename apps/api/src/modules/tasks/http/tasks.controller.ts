@@ -1,17 +1,4 @@
-/**
- * TasksController — HTTP boundary.
- *
- * Demonstrates:
- *   - Route handlers wired to use case + query service
- *   - @Idempotent() on the create endpoint — clients send Idempotency-Key
- *   - createZodDto validation (parsed by the global ZodValidationPipe)
- *   - Throwing domain errors directly — the global DomainExceptionFilter
- *     turns them into RFC 9457 problem+json responses
- *
- * The routes, bodies and responses are what api/tsp/tasks.tsp declares; the
- * contract integration spec (app.contract.integration.spec.ts) and
- * Schemathesis hold the two together.
- */
+/** HTTP adapter for the contract declared in api/tsp/tasks.tsp. */
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from "@nestjs/common";
 
 import { Idempotent } from "@base/idempotency";

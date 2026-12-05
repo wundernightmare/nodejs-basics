@@ -5,14 +5,7 @@ import type { ValkeyMetricsHandle } from "./valkey-metrics.js";
 
 import { VALKEY_CLIENT, VALKEY_METRICS } from "./valkey.provider.js";
 
-/**
- * Ensures the Valkey client is gracefully disconnected on application shutdown.
- * client.quit() sends QUIT to the server and closes the TCP socket cleanly,
- * allowing any in-flight commands to complete before the connection drops.
- *
- * Also disposes the OTel metrics handle so the observable-gauge callback is
- * removed from the meter; otherwise the SDK keeps polling a dead client.
- */
+/** Disconnect cleanly and unregister metrics before the client becomes unusable. */
 @Injectable()
 export class ValkeyLifecycleService implements OnApplicationShutdown {
   constructor(

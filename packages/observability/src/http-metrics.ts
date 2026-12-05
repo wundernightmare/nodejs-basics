@@ -1,24 +1,6 @@
 /**
- * HTTP server instrumentation: metrics + structured access logs.
- *
- * Registered as Fastify lifecycle hooks so the route template is available
- * when the request ends — a raw URL is never a label (every id in a path
- * would be a series).
- *
- * Metrics (the contract shared with golang-basics' libs/httpx):
- *   http_requests_total{method,route,status}        — every request, once
- *   http_request_duration_seconds{method,route}     — Histogram
- *   http_requests_in_flight                         — gauge
- * `method` is one of the nine standard methods or `_OTHER`; `route` is the
- * template, `unmatched` when no route matched (404/405); `status` is the
- * exact code, 499 when the client went away before the response.
- *
- * Logs (ECS):
- *   "HTTP request received"   — onRequest  (before routing: no route yet)
- *   "HTTP request completed"  — onResponse (route resolved: includes http.route)
- *
- * Requires FastifyAdapter({ disableRequestLogging: true }) so Fastify's own
- * auto-log lines do not double-emit alongside these.
+ * Record bounded-label metrics and access logs at Fastify lifecycle hooks.
+ * Aborted requests count once as 499. Disable Fastify's built-in request logs.
  */
 import { metrics } from "@opentelemetry/api";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -57,8 +39,6 @@ type Tracked = FastifyRequest & { [started]?: number | undefined };
 export function registerHttpInstrumentation(fastify: FastifyInstance): void {
   const meter = metrics.getMeter("http.server");
 
-  // ─── Metrics instruments ──────────────────────────────────────────────────
-
   const requests = meter.createCounter("http_requests_total", {
     description: "HTTP requests handled, by method, route template and status.",
   });
@@ -86,8 +66,6 @@ export function registerHttpInstrumentation(fastify: FastifyInstance): void {
     requestDuration.record((performance.now() - startedAt) / 1000, { method, route });
     return true;
   };
-
-  // ─── Request start ────────────────────────────────────────────────────────
   // Route is NOT resolved yet — log raw URL, track by method only.
 
   fastify.addHook(
@@ -112,8 +90,6 @@ export function registerHttpInstrumentation(fastify: FastifyInstance): void {
       done();
     },
   );
-
-  // ─── Request end ──────────────────────────────────────────────────────────
   // Route is resolved — use routeOptions.url as the metric label.
 
   fastify.addHook(
@@ -144,8 +120,6 @@ export function registerHttpInstrumentation(fastify: FastifyInstance): void {
       done();
     },
   );
-
-  // ─── Client gone before the response ──────────────────────────────────────
 
   fastify.addHook("onRequestAbort", (request: FastifyRequest, done: () => void) => {
     if (end(request, CLIENT_CLOSED_REQUEST)) {

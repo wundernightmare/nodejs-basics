@@ -1,14 +1,4 @@
-/**
- * Client-side Valkey metrics — the connection as this process sees it.
- * Server-side state (memory, keys, clients, ops/s) is valkey-exporter's job.
- *
- *   valkey_client_connected          gauge 1/0  the client is in the ready state
- *   valkey_client_errors_total       counter    errors the client emitted
- *   valkey_client_reconnects_total   counter    reconnect attempts
- *
- * No labels: the scrape adds the service and the instance. The module imports
- * cleanly without an OTel SDK (the no-op meter), so it is wired unconditionally.
- */
+/** Export client-side connection metrics; server state belongs to valkey-exporter. */
 import { metrics, type ObservableResult } from "@opentelemetry/api";
 import type { Redis as Valkey } from "iovalkey";
 

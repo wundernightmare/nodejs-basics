@@ -1,14 +1,6 @@
 import * as allure from "allure-js-commons";
 
-/**
- * TestOps identity for the e2e layer — the same shape as `meta` / `testCase`
- * in @base/testing (vitest) and `testx.Meta` / `testx.Case` in the Go
- * sibling, so the merged Allure report reads the same across layers.
- *
- * SAMPLE VALUES: epic, feature, owner and the NB-5xx ids are placeholders —
- * replace them with your TestOps tree. One id per test; a test without an
- * id is not in the test plan.
- */
+/** Replace the sample TestOps metadata and assign a unique case id to every test. */
 export interface Meta {
   epic?: string;
   feature?: string;

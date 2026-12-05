@@ -1,14 +1,4 @@
-/**
- * TaskQueryService — read-side application service.
- *
- * Reads bypass the domain entity / use-case / repository-port stack and go
- * directly through the pool. This avoids the cost of hydrating domain
- * entities for queries that just shape rows for the HTTP boundary, and
- * removes the temptation to add use-case logic on the read path.
- *
- * For multi-row reads always paginate (limit + offset), and prefer one
- * query with JOIN/include over N+1 fan-out.
- */
+/** Read-side queries shape rows directly without hydrating domain entities. */
 import { Inject, Injectable } from "@nestjs/common";
 import type { Pool } from "pg";
 

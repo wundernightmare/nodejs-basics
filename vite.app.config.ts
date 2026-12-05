@@ -5,24 +5,9 @@ import swc from "unplugin-swc";
 import type { Plugin, UserConfig } from "vite";
 
 /**
- * The Vite build every app shares (`apps/<app>/vite.config.ts` calls this).
- *
- * One bundle per app — `dist/main.js` (ESM, Node 26, source map):
- *
- * - `@base/*` workspace packages are bundled from their `src/` (the `source`
- *   export condition, the same one vitest and `start:dev` use), so an app
- *   build needs no prior package build and the watch mode (`pnpm dev`)
- *   rebuilds on a change anywhere in the workspace. Every other bare import
- *   (node_modules, node: builtins) stays external and is resolved at runtime
- *   — native addons (@confluentinc/kafka-javascript) and OpenTelemetry's
- *   module patching both need the real modules on disk.
- * - NestJS needs TypeScript's legacy decorators with `emitDecoratorMetadata`
- *   (constructor injection reads `design:paramtypes`). Vite's own TS
- *   transform (oxc) does not emit metadata, so the transform is SWC
- *   (unplugin-swc), mirroring tsconfig.base.json: legacy decorators, metadata,
- *   `useDefineForClassFields: false`.
- * - Not minified: stack traces and the source map stay readable, and the
- *   image scanners see the same code the repo has.
+ * Build one unminified ESM bundle per app from workspace sources. Use SWC
+ * because NestJS requires decorator metadata that Vite's transform omits.
+ * Keep external dependencies on disk for native addons and runtime resolution.
  */
 const isBare = (id: string): boolean =>
   !id.startsWith(".") && !path.isAbsolute(id) && !id.startsWith("\0");

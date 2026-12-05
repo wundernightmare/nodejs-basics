@@ -1,21 +1,7 @@
 /**
- * Central registry of every configuration variable understood by the application.
- *
- * Each entry is the authoritative reference for:
- *   - where the variable is consumed (usedIn)
- *   - whether it is required at startup (required)
- *   - its default value when optional (default)
- *   - what it controls (description)
- *
- * config.loader.ts uses this registry at startup to reject unknown YAML keys
- * and values that do not parse as their `type`, and to check required keys.
- *
- * Every key the code reads must be here — env.registry.spec.ts fails on a key
- * read through `config.get` / the builders' readers / `process.env` that is
- * missing. An entry is what makes a key settable from structured YAML
- * (`yaml`) and visible in /admin/config. `default` is written into
- * process.env at startup: leave it out when "unset" means "the library's
- * own default", and say the code's default in the description instead.
+ * Register every configuration key with its type, default, and usage.
+ * Registration enables validation, structured YAML, and config snapshots.
+ * Omit default when unset must preserve the dependency's own behavior.
  */
 
 /**
@@ -103,8 +89,6 @@ const KAFKA_OWNED_PROPERTIES = {
 } as const;
 
 const REGISTRY = [
-  // ─── Config file ──────────────────────────────────────────────────────────
-
   {
     key: "APP_CONFIG_FILE",
     required: false,
@@ -115,8 +99,6 @@ const REGISTRY = [
       "Environment variables always override values in this file.",
     usedIn: ["config/config.loader.ts"],
   },
-
-  // ─── Application ──────────────────────────────────────────────────────────
 
   {
     key: "NODE_ENV",
@@ -458,8 +440,6 @@ const REGISTRY = [
       '(--build-arg); "unknown" when unset.',
     usedIn: ["observability"],
   },
-
-  // ─── Database ─────────────────────────────────────────────────────────────
 
   {
     key: "DATABASE_URL",
@@ -821,8 +801,6 @@ const REGISTRY = [
     usedIn: ["apps/migrate"],
   },
 
-  // ─── Cache (Valkey/Redis) ─────────────────────────────────────────────────
-
   {
     key: "VALKEY_URL",
     yaml: "cache.url",
@@ -1111,8 +1089,6 @@ const REGISTRY = [
     description: "How long a stored Idempotency-Key result is replayed. 86400 = 24 h.",
     usedIn: ["idempotency"],
   },
-
-  // ─── Kafka ─────────────────────────────────────────────────────────────────
 
   {
     key: "KAFKA_BROKERS",
@@ -1657,8 +1633,6 @@ const REGISTRY = [
     usedIn: ["kafka"],
   },
 
-  // ─── Outbox ────────────────────────────────────────────────────────────────
-
   {
     key: "OUTBOX_POLL_INTERVAL_MS",
     yaml: "outbox.poll_interval_ms",
@@ -1696,8 +1670,6 @@ const REGISTRY = [
       "topic never does. The row stays with last_error; outbox_dead counts them.",
     usedIn: ["outbox"],
   },
-
-  // ─── OpenTelemetry ─────────────────────────────────────────────────────────
 
   {
     key: "OTEL_SERVICE_NAME",
@@ -1774,8 +1746,6 @@ const REGISTRY = [
     usedIn: ["observability"],
   },
 
-  // ─── Sentry ────────────────────────────────────────────────────────────────
-
   {
     key: "SENTRY_DSN",
     secret: true,
@@ -1787,8 +1757,6 @@ const REGISTRY = [
     usedIn: ["observability"],
   },
 
-  // ─── Pyroscope (continuous profiling) ─────────────────────────────────────
-
   {
     key: "PYROSCOPE_SERVER_ADDRESS",
     required: false,
@@ -1797,8 +1765,6 @@ const REGISTRY = [
       "is not started. Environment only: telemetry starts in instrumentation.ts, before config.yaml is read.",
     usedIn: ["observability"],
   },
-
-  // ─── Heap snapshots / crash reports ───────────────────────────────────────
 
   {
     key: "HEAP_SNAPSHOT_S3_BUCKET",
@@ -1867,8 +1833,6 @@ const REGISTRY = [
     description: "Heap usage poll interval in milliseconds.",
     usedIn: ["observability"],
   },
-
-  // ─── Example modules ──────────────────────────────────────────────────────
 
   {
     key: "TASK_LIST_PAGE_SIZE",

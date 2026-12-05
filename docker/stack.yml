@@ -1,14 +1,4 @@
-# The application stack — the api (and, later, a worker) — wired to the backing
-# services from docker/deps.yml. The in-container counterpart to `just dev`: it
-# proves the production image talks to real Postgres, Valkey and Kafka over a
-# shared network (and boots cleanly on its own admin port, free of the host's).
-#
-# Usage (from repo root):
-#   just stack-up      # brings deps up, then builds + runs the app image
-#   just stack-down    # tears everything (app + deps + volumes) down
-#
-# The app reaches the broker at redpanda:29092 and Postgres/Valkey by their
-# compose service names — see docker/deps.yml.
+# Build and run the applications against the deps network with `just stack-up`.
 
 name: nodejs-basics-stack
 

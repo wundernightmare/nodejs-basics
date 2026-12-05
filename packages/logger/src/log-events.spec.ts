@@ -7,11 +7,7 @@ import { meta, testCase, workspaceRoot } from "@base/testing";
 
 import { LOG_EVENTS, logEventsReference } from "./log-events.js";
 
-/**
- * The catalog is the contract for log lines that machines match on: every
- * `event.action` the code writes is in it, nothing in it is gone from the
- * code, and its fields are written by its source.
- */
+/** Keep emitted event actions, the catalog, and their fields synchronized. */
 const root = workspaceRoot();
 
 function runtimeSources(): Map<string, string> {

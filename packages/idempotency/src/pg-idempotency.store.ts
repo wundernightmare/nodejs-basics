@@ -1,9 +1,4 @@
-/**
- * IdempotencyStore on Postgres — the substitute for ValkeyIdempotencyStore when
- * the api runs without Valkey (VALKEY_URL unset): the same
- * semantics, shared by every replica, in the table of
- * migrations/0001_init.sql.
- */
+/** Postgres equivalent of the Valkey store for deployments without Valkey. */
 import { Inject, Injectable, type Provider } from "@nestjs/common";
 import type { Pool } from "pg";
 

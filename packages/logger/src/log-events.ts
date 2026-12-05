@@ -1,13 +1,6 @@
 /**
- * The log lines meant for machines — what a log-based alert, a SIEM rule or an
- * audit query may match on. Each carries `event.action` with one of these
- * values and the fields listed; their meaning and fields are a contract like
- * a metric's (add freely, rename or remove over two releases). Every other
- * line is for people and free to change.
- *
- * log-events.spec.ts fails on an `event.action` in code that is not here, an
- * entry no code emits, and a field its source never writes;
- * `--log-events-reference` prints the list. Data only — no imports.
+ * Catalog machine-readable event actions and fields. Treat them as stable
+ * contracts; other log messages remain free to change. Data only, no imports.
  */
 
 export interface LogEvent {

@@ -31,38 +31,12 @@ export interface TraceSamplerOptions {
 }
 
 /**
- * The head-sampling policy of every service.
+ * Make one sampling decision at the trace root and follow parent decisions.
+ * Untrusted remote parents are resampled and lose tracestate to prevent callers
+ * forcing traces. forceTrace always samples and marks debug traces.
  *
- * One rule for a pipeline: the decision is made once, at the root of the
- * trace, and everyone downstream follows it. A span with a parent takes the
- * parent's sampled flag; only a root is drawn at the ratio
- * (OTEL_TRACES_SAMPLER_RATIO; unset or not a number in 0..1 is 1 — the config
- * check reports the bad value at boot). A request sampled at the edge stays
- * sampled through every service behind it, and an unsampled one is never
- * sampled again at some other service's ratio.
- *
- * The exception is the public ingress (trustRemoteParent off): a traceparent
- * on a request from the internet is the client's — its sampled flag, and its
- * trace id, whose low bits the ratio sampler keys on. Following either would
- * let any client have 100% of its requests traced through the whole
- * pipeline. For a remote parent the decision is therefore drawn afresh at the
- * ratio from a random id, and the client's tracestate is dropped. The trace
- * id itself is kept — a caller that sends traceparent can still find its
- * trace — and local parents are followed as everywhere.
- *
- * A span started under forceTrace() (a request with the debug token) is
- * sampled whatever the ratio and the parent say, and its tracestate gets the
- * debug mark: every service downstream follows the sampled flag as usual.
- *
- * With recordUnsampled (the retroactive buffer is on) a span that is not
- * sampled is recorded all the same, so that the buffer can export it later;
- * its sampled flag, and so the decision downstream, is unchanged.
- *
- * This is head sampling. When the collector does tail sampling
- * (docker/otel-collector/config.yaml) the ratio stays 1: the collector can
- * only keep an error or a slow trace that was sent to it.
- *
- * The same rules as golang-basics' otelx and wundernightmare's telemetry crate.
+ * recordUnsampled records spans for retroactive export without changing their
+ * downstream sampled flag. With collector tail sampling, head ratio must be 1.
  */
 export function traceSampler(options: TraceSamplerOptions | string | undefined = {}): Sampler {
   return new TraceSampler(typeof options === "object" ? options : { ratio: options });

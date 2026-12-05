@@ -1,42 +1,9 @@
 import { Secret } from "@base/common";
 
 /**
- * Object-storage configuration. Built by hand, or from the environment with a
- * per-service prefix (`s3ConfigFromEnv(process.env, "INGEST_")`); the same
- * keys and defaults as golang-basics' libs/s3.
- *
- * There is no default bucket, so a service can treat object storage as
- * optional — on when S3_BUCKET is set (see {@link s3Configured}).
- *
- *   S3_BUCKET              bucket every call addresses                     (default "": off)
- *   S3_ENDPOINT            base URL of an S3-compatible store; "" = AWS    (default "")
- *   S3_REGION              signing region                                  (default "us-east-1")
- *   S3_ACCESS_KEY_ID       static credentials; "" = the AWS default chain  (default "")
- *   S3_SECRET_ACCESS_KEY   …                                               (default "")
- *   S3_USE_PATH_STYLE      endpoint/bucket/key instead of bucket.endpoint  (default true)
- *   S3_INSECURE            allow an http:// endpoint                       (default false)
- *   S3_CA_FILE             PEM bundle that signs the endpoint's cert       (default "": system roots)
- *   S3_AUTO_CREATE_BUCKET  create the bucket in ensure() when missing      (default false)
- *
- * Deadlines and retries — every call carries its own deadline:
- *
- *   S3_DIAL_TIMEOUT_MS      TCP + TLS connect                               (default 5000)
- *   S3_OP_TIMEOUT_MS        one put/head/list page/delete, retries included (default 10000)
- *   S3_TRANSFER_TIMEOUT_MS  one get (body included) or one multipart part   (default 60000)
- *   S3_MAX_ATTEMPTS         tries per call inside its deadline (1 = none)   (default 3)
- *
- * Memory and connections — bounded by named keys, never a client default:
- *
- *   S3_MAX_CONNS_PER_HOST   connections to the endpoint                     (default 32)
- *   S3_UPLOAD_PART_BYTES    buffer of one multipart part (min 5 MiB)        (default 16777216)
- *
- * Compatibility:
- *
- *   S3_REQUEST_CHECKSUM     when_required | when_supported                  (default when_required)
- *
- * when_supported is the SDK's own default (a CRC32 trailer on every upload);
- * several S3-compatible stores reject it, so the default here is the
- * conservative one.
+ * Configure S3 through a service-prefixed registry. Empty bucket disables the
+ * integration. All waits, connections, and upload buffers have explicit bounds.
+ * when_required avoids checksum trailers rejected by some compatible stores.
  */
 export interface S3Config {
   bucket: string;

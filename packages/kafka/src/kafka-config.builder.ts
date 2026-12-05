@@ -5,25 +5,8 @@ import type { ConfigService } from "@nestjs/config";
 import { readBool, readInt, readJson, readSecretFile, readString } from "@base/config";
 
 /**
- * Centralised Kafka client configuration.
- *
- * All Kafka clients in this process — the global producer (kafka.provider.ts)
- * and each consumer (modules/**\/*.consumer.ts) — funnel through this module
- * so that SASL credentials, TLS CA material, producer durability flags, and
- * consumer offset semantics are resolved from a single registry-backed env
- * surface (see @base/config env.registry.ts — the KAFKA_* entries).
- *
- * The keys written into the returned objects are the raw librdkafka property
- * names (`security.protocol`, `sasl.mechanism`, `auto.offset.reset`, …) rather
- * than the confluentinc/kafka-javascript `kafkaJS` shortcut dialect. librdkafka
- * accepts both on the same constructor call, but using the raw names makes the
- * mapping from env.registry to runtime behaviour grep-able (and matches the
- * librdkafka docs a platform team hands out).
- *
- * For local dev / tests: when the security / tunable env
- * vars are unset the returned configs degrade to plaintext + librdkafka
- * defaults, so an untouched `localhost:9092` broker keeps working. Buffer and
- * message sizes are the exception: always set from their own keys.
+ * Build all clients from registry-backed KAFKA_* values using raw librdkafka
+ * property names. Buffer and message sizes are always set explicitly.
  */
 
 // Narrow shape of @confluentinc/kafka-javascript's GlobalConfig that this

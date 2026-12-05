@@ -9,16 +9,8 @@ import { KafkaConsumerRunner, KafkaPermanentError } from "./kafka-consumer.js";
 import { KafkaProducerService } from "./kafka.provider.js";
 
 /**
- * The consumer loop against a real broker (`just deps` Redpanda, which
- * auto-creates the test's own topic). The scenario is the one a mock cannot
- * prove: a message produced while the consumer is down is handled after it
- * restarts, and nothing handled before is handled again. (A bare
- * `commitOffsets()` commits one message behind; no commit re-reads the topic
- * from the start — either way the second run sees m1 again.)
- *
- * Not asserted through admin.fetchOffsets: kafka-javascript 1.10.x segfaults
- * the process on it for a group that does not exist yet (seen on CI and on
- * Redpanda 26.1.8).
+ * Verify restart delivery and explicit offset commits against a real broker.
+ * Avoid admin.fetchOffsets: kafka-javascript 1.10.x can segfault for a new group.
  */
 const infra = integration("kafka");
 const appLogger = new AppLogger(pinoLogger.child({}, { level: "silent" }));

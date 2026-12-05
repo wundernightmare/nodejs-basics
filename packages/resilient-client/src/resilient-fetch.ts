@@ -2,15 +2,7 @@ import { Readable } from "node:stream";
 
 import type { ResilientClient } from "./resilient-client.js";
 
-/**
- * A fetch over a ResilientClient — the transport for fetch-based clients
- * (the typed @base/contracts client, openapi-fetch in general): every
- * request goes through the client's retries, breaker, limiter, request id
- * and request budget. The URL must be on the client's base URL (it is one
- * target); create the client with `passthrough4xx: true` so 4xx answers reach
- * the caller as responses (a typed client reads their bodies) instead of
- * OutboundErrors.
- */
+/** Adapt one ResilientClient to fetch; enable passthrough4xx for typed API clients. */
 export function resilientFetch(client: ResilientClient): typeof fetch {
   return async (input, init) => {
     const request = new Request(input, init);

@@ -1,26 +1,5 @@
-# CI — the test pyramid, one coverage number, one Allure report.
-#
-# Every job pins its toolchain from mise.toml / package.json through
-# scripts/mise-pins.sh (the `versions` job) — no version is hard-coded in
-# this file. Actions are pinned by commit SHA (dependabot bumps them), and no
-# `github.*` expression is inlined into a `run:` (always through `env:`).
-#
-#   check         typecheck + lint + format
-#   contracts     api/tsp → committed OpenAPI + TS types are current; oasdiff
-#                 breaking-change gate against the base branch (pull requests)
-#   unit          vitest project `unit`        → .cover/unit + allure-results
-#   integration   vitest project `integration` → .cover/integration + allure-results
-#                 (Postgres / Valkey / Redpanda from docker/deps.yml)
-#   e2e           built api + worker spawned under NODE_V8_COVERAGE, Playwright
-#                 → .cover/e2e + allure-results (+ the Playwright report on failure)
-#   e2e-stack     the production images (docker/stack.yml) serve the @smoke subset
-#   schemathesis  generated requests from the OpenAPI document against the built
-#                 api (scripts/schemathesis.sh) → allure-results
-#   coverage      istanbul-merge of the three layers, gate + no-regression ratchet
-#   allure-report one single-file HTML report from every layer's results
-#   fuzz          nightly / on demand: property specs with FC_NUM_RUNS=5000
-#   mutation      nightly / on demand: StrykerJS on packages/resilient-client → report artifact
-#   gate          the one required status check for branch protection
+# Run all test layers, merge coverage, and publish Allure. Tool versions come
+# from mise.toml and package.json. Pin actions by SHA and pass github.* through env.
 name: CI
 
 on:

@@ -820,8 +820,8 @@ modules/<domain>/
 - Use cases throw domain errors; the `DomainExceptionFilter` maps to HTTP.
 - Reads (queries) bypass domain entities — go directly through your ORM
   with `JOIN`/`include`. No N+1.
-- Writes (commands) wrap the entire read-then-write sequence in
-  `runInTransaction()` to be TOCTOU-safe.
+- Writes (commands) use `runInTransaction()` for atomicity and explicit
+  version predicates or locks to detect concurrent modification.
 - External calls (email, third-party APIs) happen **after** the
   transaction commits — capture data inside the tx, fire side effects after.
 
@@ -1188,9 +1188,8 @@ rely on the buffer when it cannot.
 - **Auth (JWT, OAuth, MFA, PATs)** — strongly project-specific.
 - **AuthZ (OPA, Casbin, role matrices)** — project-specific.
 - **Tenant model** — your User/Tenant/Membership schema.
-- **Prisma / Drizzle / Kysely** — `@base/database` exposes `PG_POOL`. Hand it
-  to your ORM's adapter and you're done. See README's "Transactions" for the
-  UnitOfWork pattern.
+- **Prisma / Drizzle / Kysely** — `@base/database` exposes `PG_POOL` for an
+  ORM adapter. See "Transactions" for the UnitOfWork pattern.
 
 ## Local dependencies (`docker/deps.yml`)
 
@@ -1247,19 +1246,8 @@ the whole list (`METRIC_REGISTRY`, @base/observability — the spec keeps it
 equal to the code; e2e checks that every name the rules and the dashboard
 read is on a live `/metrics`).
 
-| Area | Metrics |
-| --- | --- |
-| HTTP in | `http_requests_total{method,route,status}`, `http_request_duration_seconds{method,route}`, `http_requests_in_flight`, `http_unhandled_errors_total` |
-| HTTP out (ResilientPool) | `http_client_requests_total{target,method,outcome}`, `http_client_request_duration_seconds{target,method}`, `http_client_retries_total{target}`, `http_client_retry_budget_exhausted_total{target}`, `http_client_circuit_breaker_state{target}`, `http_client_circuit_breaker_transitions_total{target,from,to}` |
-| gRPC out (GrpcClients) | `grpc_client_requests_total{target,method,outcome}`, `grpc_client_request_duration_seconds{target,method}`, `grpc_client_retries_total{target}`, `grpc_client_circuit_breaker_state{target}`, `grpc_client_circuit_breaker_transitions_total{target,from,to}` |
-| Postgres | `db_pool_connections{pool,state}`, `db_pool_max_connections{pool}`, `db_pool_pending_acquires{pool}`, `db_query_duration_seconds{pool,operation}`, `db_query_errors_total{pool,operation}` |
-| Kafka | `kafka_producer_records_total{client,topic,result}`, `kafka_producer_send_duration_seconds{client,topic}`, `kafka_consumer_records_total{topic,result}`, `kafka_consumer_handler_duration_seconds{topic}`, `kafka_consumer_commit_errors_total`, `kafka_consumer_rebalances_total{event}`, `kafka_consumer_assigned_partitions`, `kafka_client_brokers_up{client}`, `kafka_client_request_errors_total{client}`, `kafka_producer_queue_bytes`, `kafka_producer_queue_max_bytes` |
-| Outbox | `outbox_pending`, `outbox_dead`, `outbox_oldest_age_seconds` |
-| Jobs | `job_runs_total{queue,result}`, `job_duration_seconds{queue}` |
-| Valkey | `valkey_client_connected`, `valkey_client_errors_total`, `valkey_client_reconnects_total`, `cache_lookups_total{result}` (CacheAside), `tiercache_*{cache}` (TierCache) |
-| S3 | `s3_request_duration_seconds{operation}`, `s3_request_errors_total{operation}` |
-| Readiness, build, logs | `health_check_up{check,critical}`, `app_integration_enabled{integration}`, `build_info{version,revision}`, `log_dropped_total{level}` |
-| Process | `process_cpu_{user,system}_seconds_total`, `process_resident_memory_bytes`, `process_start_time_seconds`, `process_open_fds`, `process_max_fds` (Linux), `nodejs_heap_{used,total,limit}_bytes`, `nodejs_container_memory_limit_bytes`, `nodejs_external_memory_bytes`, `nodejs_eventloop_delay_seconds{quantile}`, `nodejs_eventloop_utilization`, `nodejs_gc_duration_seconds{kind}`, `nodejs_version_info` |
+The registry is the complete, versioned list; do not maintain a second metric
+catalog in documentation.
 
 The rules behind it:
 
@@ -1459,8 +1447,8 @@ layer the harness spawns the built api + worker under `NODE_V8_COVERAGE`
 (`E2E_SPAWN=1`), waits for them to exit on SIGTERM (that is when Node flushes
 the counters) and `scripts/v8-to-istanbul.mjs` (ast-v8-to-istanbul, the
 converter vitest itself uses) maps the bundles' raw V8 ranges back to `src/**`
-through their source maps — c8 was tried first and silently dropped every
-_uncovered_ range of a bundle. `merge` unions the layers **per line**: the
+through their source maps. `merge` unions the layers **per line** because
+source-level and remapped bundle statement maps have incompatible boundaries: the
 executable lines of every file are what vitest reports (it lists every
 included file, covered or not; the e2e layer only contributes hits), and a
 line is covered when any layer hit it. Nothing is counted twice; it writes
@@ -1604,17 +1592,9 @@ just deps && just schemathesis          # SKIP_BUILD=1 reuses dist/, SCHEMATHESI
 It runs from its pinned image (`SCHEMATHESIS_VERSION` in `mise.toml`,
 `DOCKER_HUB` for a closed network; the script adapts to rootless podman and
 SELinux hosts), reports natively to Allure next to every other layer, and is a
-job in both pipelines (`schemathesis`, in the gate). Its first run found that
-an undeclared method got a 404 instead of a 405, that `POST /tasks/{id}/archive`
-answered 201 (NestJS's POST default) for a document that says 200, that an
-over-long id was a 414, that the bodies were strict while the document was
-open, that unknown query parameters were silently ignored, and that a reused
-`Idempotency-Key` replayed the first 201 for _any_ payload (even none) — the
-interceptor now binds the key to a request fingerprint and answers a
-different request under the same key with a 409 problem. The app and the
-document agree on all of it. With it in place, hand-written
-"bad input → 4xx" tests are not needed — the schema and the generator own
-that class of case.
+job in both pipelines (`schemathesis`, in the gate). Schema-generated invalid
+inputs replace hand-written "bad input → 4xx" cases; tests retain only business
+rules the schema cannot express.
 
 `api/schemathesis.toml` makes every Schemathesis warning fail the run, except
 two on `/tasks/{id}…`, where they describe the contract rather than a gap:
@@ -1636,15 +1616,7 @@ unit tests: `pnpm test` runs each property with 100 generated cases
 run with `FC_NUM_RUNS=5000` — the Node analogue of the Go sibling's
 `just fuzz` / `FUZZTIME` — and the nightly `fuzz` CI job. A failing property
 prints its shrunk counterexample and seed (`{ seed, path }`); pin the
-counterexample as an `examples:` entry of that property so it stays a
-regression case, the way the Go sibling commits `testdata/fuzz/` corpora. The
-first run found four: `computeJitteredDelay` returned `NaN` for
-`minTimeout: 0` once `factor^attempt` overflowed (0 · ∞); `parseDuration`
-accepted a number too long for a double as `Infinity` and returned `0` for
-`"0.0001"`; `redact()` turned an own `"__proto__"` key (what `JSON.parse`
-produces) into the copy's prototype and dropped it; `metricValue` could not
-read a label value containing `}` (a route template) or an escaped newline.
-All fixed; each spec carries the case.
+counterexample as an `examples:` entry so it remains a regression case.
 
 ### Mutation testing
 
@@ -1657,15 +1629,17 @@ noise elsewhere, so — like the Go sibling — it is scoped, not global:
 [`stryker.config.mjs`](stryker.config.mjs) lists the targets, each a run of
 its own with its own threshold:
 
-| Target | What | Score when added | `break` |
-| --- | --- | --- | --- |
-| `resilient-client` | backoff, cache, errors, pool, the client (not the OTel wiring) | 56.8 %; 66.4 % on 2026-11-14 | 61 |
-| `grpc-client` | config, service config, the policy | 93.5 % | 88 |
-| `secret` | `Secret` | 98.0 % (the survivor is equivalent) | 95 |
-| `tier-cache` | the two-level cache | 75.7 %; 100 % after its survivors were triaged | 95 |
-| `rate-limit` | the inbound rate limit | 87.8 % | 82 |
-| `logger` | masking of private data, debug subjects, the background guard, sampling, the runtime level | 82.3 %; 99.3 % after its survivors were triaged | 94 |
-| `sampling` | head sampling, the debug token, the retroactive buffer (arena, codec, processor) | 86.6 %; 100 % after its survivors were triaged | 95 |
+| Target | Scope |
+| --- | --- |
+| `resilient-client` | backoff, cache, errors, pool, and the HTTP client |
+| `grpc-client` | config, service config, and policy |
+| `secret` | `Secret` |
+| `tier-cache` | two-level cache |
+| `rate-limit` | inbound rate limit |
+| `logger` | redaction, debug subjects, background guard, sampling, and runtime level |
+| `sampling` | head sampling, debug tokens, and retroactive buffering |
+
+Current thresholds live only in `stryker.config.mjs`.
 
 ```sh
 just mutate              # every target → reports/mutation/<target>.html (+ .json)

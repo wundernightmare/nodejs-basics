@@ -1,23 +1,7 @@
 /**
- * Every metric the services export — what an operator sees on /metrics and
- * in the dashboards, in one list: name, instrument, unit, the labels it is
- * recorded with (all of bounded cardinality: never an id, a path with
- * parameters or a free-form value), what it measures, and for the ones worth
- * an alert what a bad value means.
- *
- * The names are the Prometheus names, and the contract shared with
- * golang-basics (same name, same labels, base units in the name): the
- * exporter prints an instrument's name as it is (a counter without `_total`
- * would get one; units are never appended), with no otel_scope_* labels and
- * no target_info (setup-telemetry.ts). What a broker or a database server
- * measures better — consumer-group lag, server-side connection counts, job
- * queue depth — is read from its exporter, not from every pod.
- *
- * The code creates its instruments with these names, units and
- * descriptions; metrics.registry.spec.ts fails on an instrument that is not
- * here or does not match. `--metrics-reference` prints the list.
- *
- * Data only — no imports: an app's boot.ts reads it before anything loads.
+ * Define metric names, units, bounded labels, and operational meaning shared
+ * with golang-basics. Server-owned measurements belong to server exporters.
+ * Data only: application boot reads this before other modules load.
  */
 
 export interface MetricEntry {

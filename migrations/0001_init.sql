@@ -13,11 +13,8 @@ CREATE TABLE tasks (
 
 CREATE INDEX tasks_status_created_at_idx ON tasks (status, created_at DESC);
 
--- Transactional outbox (@base/outbox): a row is written in the same
--- transaction as the state change it announces, and deleted once the relay
--- has published it to Kafka. A row whose send keeps failing is retried
--- OUTBOX_MAX_ATTEMPTS times (attempts, last_error), then left here for an
--- operator instead of blocking the batch.
+-- Events commit with their state change and leave after publication.
+-- Exhausted rejected events remain for operator action.
 CREATE TABLE outbox (
   id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   topic      TEXT NOT NULL,

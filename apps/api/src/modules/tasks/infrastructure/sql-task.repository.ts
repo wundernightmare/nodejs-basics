@@ -1,20 +1,4 @@
-/**
- * SqlTaskRepository — concrete pg-based implementation of TaskRepository.
- *
- * Patterns:
- *   - `db()`     — tx-aware client for reads. Picks up the ambient PoolClient
- *                  when called inside `IUnitOfWork.runInTransaction`, falls
- *                  back to the shared Pool otherwise.
- *   - `withTx()` — used for writes. Same pickup logic; opens a standalone
- *                  mini-tx if there is no ambient one.
- *
- * Optimistic locking lives here: every UPDATE includes `WHERE version = $expected`
- * and bumps `version = version + 1`. Zero rows updated → row was modified
- * concurrently → `OptimisticLockConflictError` (from @base/common).
- *
- * Each method runs under its own `withDbOperation` name, the
- * `operation` label of db_query_duration_seconds / db_query_errors_total.
- */
+/** Writes join the ambient transaction or open one; version conflicts reject updates. */
 import { Inject, Injectable } from "@nestjs/common";
 import type { Pool, PoolClient } from "pg";
 
@@ -62,13 +46,9 @@ type DbClient = Pool | PoolClient;
 @Injectable()
 export class SqlTaskRepository implements TaskRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
-
-  // ── Read helper: tx-aware, no mini-tx ─────────────────────────────────────
   private db(): DbClient {
     return currentTransaction<PoolClient>() ?? this.pool;
   }
-
-  // ── Write helper: tx-aware, opens a mini-tx when standalone ───────────────
   private async withTx<T>(fn: (db: PoolClient) => Promise<T>): Promise<T> {
     const ambient = currentTransaction<PoolClient>();
     if (ambient) return fn(ambient);
@@ -94,8 +74,6 @@ export class SqlTaskRepository implements TaskRepository {
     }
   }
 
-  // ── Reads ─────────────────────────────────────────────────────────────────
-
   async findById(id: string): Promise<Task | null> {
     return withDbOperation("tasks.get", async () => {
       const result = await this.db().query<TaskRow>(
@@ -120,8 +98,6 @@ export class SqlTaskRepository implements TaskRepository {
       return result.rows.map(rowToTask);
     });
   }
-
-  // ── Writes ────────────────────────────────────────────────────────────────
 
   async create(input: CreateTaskInput): Promise<Task> {
     return withDbOperation("tasks.create", async () => {

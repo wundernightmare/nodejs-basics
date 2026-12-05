@@ -1,29 +1,6 @@
 /**
- * A forward-only SQL migration runner — the whole of it.
- *
- *   migrations/0001_init.sql
- *   migrations/0002_<next change>.sql
- *
- * - A file is `<4+ digit version>_<name>.sql`, applied in version order, each
- *   in its own transaction together with its row in `schema_migrations`.
- *   A file whose first line is `-- migrate: no-transaction` runs without one
- *   (CREATE INDEX CONCURRENTLY and friends).
- * - Applied migrations are immutable: the runner stores each file's sha256
- *   and refuses to run when an applied file changed or disappeared — fix
- *   forward with a new migration instead.
- * - An advisory lock serialises concurrent runners (every replica's init
- *   container, a CI job and a laptop): the second one waits, then finds
- *   nothing to do. The lock is a transaction's (`pg_advisory_xact_lock`),
- *   taken in the transaction that applies a file and released by its COMMIT
- *   or ROLLBACK — so the runner works through a transaction-pooling
- *   PgBouncer, where a session lock is taken on one server connection and
- *   "released" on another, and then held by nobody until that connection
- *   closes. The applied set is re-read under the lock, file by file.
- *   A `no-transaction` file cannot hold a transaction lock while it runs; it
- *   takes the session lock, and so needs a direct connection (or a pooler in
- *   session mode) — the runner cannot tell, the deployment has to.
- * - No down migrations: rolling a schema back is a new forward migration,
- *   written and reviewed like any other.
+ * Apply immutable, versioned SQL files forward. Transaction-scoped locks work
+ * through transaction pooling; no-transaction files require a direct session.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";

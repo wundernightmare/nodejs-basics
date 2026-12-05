@@ -1,33 +1,7 @@
 /**
- * Kafka client-internal metrics for @confluentinc/kafka-javascript, fed by
- * librdkafka's own statistics (`statistics.interval.ms`, set by
- * kafka-config.builder.ts). The kafkajs-compat clients have no event surface
- * to listen on, but they take a `stats_cb` in their config: pass
- * `metrics.statsCb` there.
- *
- *   const m = kafkaClientMetrics("producer");
- *   kafka.producer({ ...buildProducerConfig(config), stats_cb: m.statsCb });
- *   …on shutdown: m.dispose();
- *
- * Only what this client alone can see — the names golang-basics' providers
- * export:
- *
- *   both      kafka_client_brokers_up{client}            brokers in state UP
- *             kafka_client_request_errors_total{client}  timeouts + transmit/receive errors
- *   producer  kafka_producer_queue_bytes                 bytes in the local send queue …
- *             kafka_producer_queue_max_bytes             … and its bound: full → queue_full
- *
- * Consumer lag is not here: it is the broker's number (Redpanda
- * /public_metrics with consumer-group metrics on, kafka-exporter / Burrow on
- * Kafka) — one series per group and partition from one place, not a guess
- * per pod that vanishes with the pod. What the app does with the records is
- * kafka_producer_records_total / kafka_consumer_records_total (the producer
- * service and the consumer runner).
- *
- * Cardinality is fixed — no topic or partition label. A client that stopped
- * reporting for `maxAgeMs` counts as connected to no broker
- * (kafka_client_brokers_up 0); the other series keep their last value — an
- * OTel gauge that is not observed is not removed from the exposition.
+ * Export bounded-cardinality client statistics through statsCb; dispose on
+ * shutdown. Stale reports mean zero connected brokers. Consumer lag belongs
+ * to broker-side exporters, and record outcomes belong to the producer/runner.
  */
 import {
   type Attributes,

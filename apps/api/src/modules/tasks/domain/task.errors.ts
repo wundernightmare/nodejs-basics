@@ -1,12 +1,4 @@
-/**
- * Domain errors thrown by the use case. Mapped to HTTP statuses in
- * apps/api/src/app.ts ERROR_MAP via the global DomainExceptionFilter.
- *
- * Convention: every error class extends @base/common's DomainError, has a
- * `_tag` literal that matches the class name (string-narrowing for callers
- * that want to switch on the kind without instanceof), and carries no
- * HTTP semantics — only the meaning at the domain level.
- */
+/** Domain errors carry no HTTP semantics; ERROR_MAP defines their transport status. */
 import { DomainError } from "@base/common";
 
 export class TaskNotFoundError extends DomainError {

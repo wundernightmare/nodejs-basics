@@ -3,16 +3,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { DomainError } from "../errors/domain-error.base.js";
 
 /**
- * The request budget: one deadline per unit of work (an HTTP request, a
- * job), carried in AsyncLocalStorage and honoured by every outbound call made
- * under it — Postgres, Valkey, HTTP. A dependency then gets "what is left of
- * the caller's budget", capped by its own timeout, instead of a fixed timeout
- * that can outlive the request it serves.
- *
- * Across services the remaining budget travels as `x-request-timeout-ms`
- * (relative milliseconds — immune to clock skew, like gRPC's grpc-timeout):
- * resilient-client sends it, registerRequestContext reads it, capped by the
- * server's own HTTP_REQUEST_TIMEOUT_MS.
+ * Carry one deadline per unit of work. Dependencies use its remaining budget,
+ * capped by their own timeouts. Relative milliseconds cross services in
+ * x-request-timeout-ms without depending on synchronized clocks.
  */
 const deadlineStorage = new AsyncLocalStorage<number>();
 

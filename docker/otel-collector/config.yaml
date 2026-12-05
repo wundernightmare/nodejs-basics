@@ -1,41 +1,7 @@
-# OpenTelemetry Collector — the single endpoint every service exports traces to.
-#
-#   :4317  OTLP over gRPC — what the services export with
-#          (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317 in containers,
-#           http://localhost:4317 from the host)
-#   :4318  OTLP over HTTP — for anything else that speaks it (curl, a browser SDK)
-#   :13133 health_check extension
-#
-# Traces only: metrics are scraped from the admin ports by Prometheus, logs go
-# to stdout.
-#
-# Tail sampling happens here: the collector holds every span of a trace for
-# OTEL_TAIL_DECISION_WAIT, then keeps the whole trace or drops it.
-#
-#   kept, always : a trace with a span in status ERROR
-#                  a trace longer than OTEL_TAIL_SLOW_THRESHOLD_MS
-#                  a trace with the span attribute debug.subject (any value) —
-#                  what withDebugSubject() sets for a tenant or a user under
-#                  investigation (PUT /admin/debug-subjects/{subject})
-#   kept, a share: OTEL_TAIL_SAMPLING_PERCENTAGE percent of everything else
-#
-# Policies are OR-ed: one "keep" is enough. Two rules follow from deciding
-# after the fact:
-#
-#   1. The collector only sees what the services send. Tail sampling needs
-#      head sampling at 1.0 in the services (OTEL_TRACES_SAMPLER_RATIO, the
-#      default): at a lower ratio an error trace the SDK did not sample never
-#      arrives, and no policy here can bring it back.
-#   2. One collector must see every span of a trace. With several replicas,
-#      put a tier with the loadbalancing exporter (routing_key: traceID) in
-#      front of them; behind a plain load balancer each replica decides on a
-#      fragment of the trace.
-#
-# The knobs are environment variables of the collector process (defaults
-# below; docker/observability.yml passes them through, .env.example lists
-# them). packages/observability/src/tail-sampling.integration.spec.ts runs
-# this very file in a real collector and asserts each policy. The same file
-# and policies as golang-basics' docker/observability/otel-collector.yml.
+# Receive OTLP traces and retain errors, slow traces, debug subjects, and a
+# configurable baseline share. Services must head-sample at 1.0, and each
+# collector must see the whole trace; route replicas by traceID.
+# The integration suite runs this file against a real collector.
 
 receivers:
   otlp:

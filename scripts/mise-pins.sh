@@ -1,15 +1,6 @@
 #!/bin/sh
-# Prints every tool pin as KEY=value lines — the single source of truth both CI
-# pipelines read instead of hard-coding versions. Pins come from mise.toml,
-# plus the pnpm version from package.json `packageManager` (pnpm is not a mise
-# tool here: corepack installs it, so package.json is where it is pinned).
-#
-#   GitLab:  sh scripts/mise-pins.sh | tee versions.env   (dotenv artifact)
-#   GitHub:  scripts/mise-pins.sh >> "$GITHUB_OUTPUT"      (job outputs)
-#
-# POSIX sh on purpose: the GitLab `versions` job runs it in a bare alpine
-# image. Exits non-zero if any expected pin is missing, so a typo in mise.toml
-# fails here instead of surfacing later as a broken `image:` tag.
+# Print tool pins as KEY=value for CI outputs; pnpm comes from package.json.
+# POSIX sh supports the bare Alpine job. Missing pins fail immediately.
 set -eu
 
 mt="${1:-mise.toml}"

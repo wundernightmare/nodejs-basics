@@ -27,23 +27,8 @@ const noopLogger: FilterLogger = {
 };
 
 /**
- * Catches domain errors thrown by use cases and maps them to RFC 9457
- * `application/problem+json` responses.
- *
- * Configure at bootstrap:
- *
- *   const ERROR_MAP: ErrorMap = {
- *     TenantNotFoundError: { status: 404 },
- *     OptimisticLockConflictError: { status: 409 },
- *   };
- *   const DOMAIN_ERRORS = [TenantNotFoundError, OptimisticLockConflictError];
- *
- *   app.useGlobalFilters(
- *     new DomainExceptionFilter(ERROR_MAP, DOMAIN_ERRORS, { logger: pinoLogger }),
- *   );
- *
- * NestJS's @Catch decorator requires the error classes at decoration time. We
- * use a factory so callers can pass their own list.
+ * Map application-defined domain errors to RFC 9457 responses. The factory
+ * supplies @Catch with classes known at decoration time.
  */
 export function createDomainExceptionFilter(
   errorMap: ErrorMap,

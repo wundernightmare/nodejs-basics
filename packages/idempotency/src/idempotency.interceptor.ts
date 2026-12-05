@@ -1,25 +1,7 @@
 /**
- * IdempotencyInterceptor
- *
- * Enforces at-most-once semantics for mutating HTTP requests.
- * Clients opt in by sending an `Idempotency-Key: <uuid>` header.
- *
- * Flow:
- *   1. Key absent → pass through (no-op). Key not a UUID → 400 problem.
- *   2. Key maps to a COMPLETED entry for the *same request* (method, path and
- *      body fingerprint) → replay the cached status + body, with
- *      `X-Idempotent-Replayed: true`. Same key, different request → 409
- *      problem: a key names one request, it must not hand a stranger — or a
- *      retry with a corrupted body — someone else's 201.
- *   3. Key maps to PROCESSING → 409 (another request is in flight).
- *   4. Key absent in store → atomically set to PROCESSING (NX), execute the
- *      handler, then store the result. Lock released on error so the client
- *      can retry.
- *
- * Storage key: `idempotency:{userId | "anon"}:{Idempotency-Key header}`
- *
- * Configuration:
- *   IDEMPOTENCY_TTL_SECONDS  Result TTL in seconds (default: 86400 — 24 h)
+ * Atomically claim UUID idempotency keys, replay completed responses, and
+ * reject concurrent or different requests with 409. Failed handlers release
+ * the claim. Keys are scoped by user and request fingerprint.
  */
 import { createHash } from "node:crypto";
 

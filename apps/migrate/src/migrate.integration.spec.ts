@@ -9,11 +9,7 @@ import { integration, meta, testCase, unique } from "@base/testing";
 
 import { loadMigrations, migrate } from "./migrate.js";
 
-/**
- * The runner against a real Postgres: its own bookkeeping table and its own
- * tables per run (unique names), so it never touches the schema the other
- * suites use.
- */
+/** Use unique tables so concurrent suites can share the test database. */
 const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("migrate (integration)", () => {

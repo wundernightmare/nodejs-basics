@@ -14,21 +14,8 @@ interface Seen {
 }
 
 /**
- * The bridge between kafka-javascript / librdkafka logging and pino.
- *
- * - The library's extras `{ fac, name, timestamp }` become
- *   `kafka.log.facility` / `kafka.client.name`; `timestamp` is dropped
- *   (`@timestamp` is ours).
- * - Repeats are folded: librdkafka logs every failed connect attempt (per
- *   address family, ~20 lines/s per client while a broker is down) and the
- *   binding re-logs each error event. A line identical to one written less
- *   than REPEAT_WINDOW_MS ago — same level, facility, client, and text with
- *   its numbers masked ("after 0ms" vs "after 3ms") — is only counted; the
- *   next one written after the window carries `kafka.log.suppressed` = how
- *   many were folded into it.
- * - Level: librdkafka is told INFO (kafkajs-compat default); the runtime log
- *   level and withDebugLogging() do not reach it. For a deep dive set
- *   KAFKA_EXTRA_PROPERTIES='{"debug":"broker,protocol"}'.
+ * Bridge client logs to pino and fold repeats within REPEAT_WINDOW_MS.
+ * Native client logging does not follow the application's runtime log level.
  */
 export function createKafkaLogger(
   log: Pick<typeof pinoLogger, Level> = pinoLogger,

@@ -10,24 +10,7 @@ const dirname = import.meta.dirname;
 // `paths` in e2e/tsconfig.json — Playwright honours it, so the specs need no
 // package build (the e2e-stack job builds none on the host).
 
-/**
- * Playwright config for the nodejs-basics e2e suite — pure API tests (no
- * browser), driving the stack through Playwright's APIRequestContext.
- *
- * The suite runs against the running stack (`just stack-up`, then `just e2e`)
- * or, with E2E_SPAWN=1, against the built api + worker the harness spawns
- * itself (`just cov-e2e` — the coverage layer). `pnpm test:smoke` runs the
- * `@smoke` subset (what the container-stack job proves: the images boot and
- * serve).
- *
- * What this layer owns (and vitest does not): real processes, real listeners
- * on real ports, the cross-process flow api → Kafka → worker → BullMQ, the
- * build stamp. Per-route behaviour and error bodies are unit tests; the libs
- * against real services are integration tests — see README "Tests".
- *
- * Results go to Allure (allure-playwright) next to the vitest layers':
- * ALLURE_RESULTS_DIR redirects them, as it does for vitest.
- */
+/** Exercise real processes and cross-process flows through HTTP without a browser. */
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: false, // shared singleton services on fixed ports

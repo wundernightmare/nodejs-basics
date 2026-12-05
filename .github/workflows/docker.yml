@@ -5,9 +5,7 @@ on:
     branches: [master]
     tags: ["v*"]
   pull_request:
-  # Weekly on master: the base images (node:26-trixie, distroless) move under
-  # an unchanged Dockerfile, and grype's database grows daily. A red run here
-  # means "rebuild / bump the base", not "someone broke the build".
+  # Weekly builds detect new base-image and vulnerability findings without commits.
   schedule:
     - cron: "47 3 * * 1"
 

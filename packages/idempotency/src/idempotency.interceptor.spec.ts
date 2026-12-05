@@ -1,9 +1,4 @@
-/**
- * IdempotencyInterceptor — what only a unit test can reach: races, a corrupt
- * store, a failing handler, a dead Valkey. Replay, 409 for another request
- * under the same key and the 400 for a bad key are the contract layer's
- * (apps/api app.contract.integration.spec.ts) against the real app.
- */
+/** Exercise races and store failures; HTTP responses belong to the contract suite. */
 import { type CallHandler, ConflictException, type ExecutionContext } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import type { FastifyReply, FastifyRequest } from "fastify";

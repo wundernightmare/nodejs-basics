@@ -116,15 +116,7 @@ export interface PolicyInstruments {
   dispose(): void;
 }
 
-/**
- * The instruments of every target (the contract shared with golang-basics'
- * grpcx; `target` is the configured name, `method` the full gRPC method):
- *   grpc_client_requests_total{target,method,outcome}    one per call, not per attempt
- *   grpc_client_request_duration_seconds{target,method}  calls that reached gRPC, retries included
- *   grpc_client_retries_total{target}                    attempts before the one that answered
- *   grpc_client_circuit_breaker_state{target}            0 closed, 1 open, 2 half-open
- *   grpc_client_circuit_breaker_transitions_total{target,from,to}
- */
+/** Per-target instruments shared with golang-basics; calls and retries are measured separately. */
 export function createInstruments(
   meter: Meter,
   states: () => Iterable<[string, BreakerState]>,

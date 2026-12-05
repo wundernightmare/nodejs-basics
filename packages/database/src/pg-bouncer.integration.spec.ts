@@ -9,22 +9,8 @@ import { PgUnitOfWork } from "./pg-unit-of-work.service.js";
 import { afterCommit, currentTransaction } from "./transaction.storage.js";
 
 /**
- * The database layer behind PgBouncer — what a deployment that puts a
- * connection pooler in front of Postgres can rely on, established against a
- * real one (transaction pooling, the mode that changes the rules):
- *
- *   works     queries with parameters (the driver uses unnamed statements),
- *             the unit of work with savepoints and afterCommit, timeouts set
- *             on the role; migrations (apps/migrate, its own suite);
- *   does not  a session `SET` — it stays on a server connection and reaches
- *             whoever is served by it next. That is why behind transaction
- *             pooling the timeouts belong on the role (ALTER ROLE … SET) with
- *             DATABASE_*_TIMEOUT_MS zeroed: the pool's own `SET` cannot be
- *             relied on there;
- *   the limit PgBouncer's pool_size is the real limit: a query that waits
- *             for a server connection fails at query_wait_timeout.
- *
- * The counterpart of golang-basics' libs/pgx/pgbouncer_test.go.
+ * Verify transaction-pooling behavior. Session SET state is unsafe there:
+ * timeouts belong on the role with DATABASE_*_TIMEOUT_MS disabled locally.
  */
 const infra = integration("postgres");
 

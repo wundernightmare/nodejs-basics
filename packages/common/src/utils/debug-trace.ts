@@ -1,25 +1,7 @@
 /**
- * A debug trace is a request traced and logged in every service it passes
- * through, whatever the sampling ratio:
- *
- *  1. Ingress. A request with a valid X-Debug-Token is marked by forceTrace()
- *     before its server span starts (the propagator of @base/observability
- *     does it). The sampler samples a span started under such a context and
- *     puts the mark `dbg=1` into its tracestate.
- *  2. Propagation. The mark travels with traceparent / tracestate — HTTP
- *     headers, Kafka headers, the carrier of a job; the sampled flag makes
- *     every service downstream export its spans (they follow the parent).
- *  3. Downstream. A unit of work whose span carries the mark runs under
- *     followDebugTrace(): its log lines pass whatever the level and the log
- *     sampler say.
- *
- * The mark cannot come from the internet when the service does not trust
- * remote parents (OTEL_TRACES_TRUST_REMOTE_PARENT=false, the public edge):
- * the tracestate of a remote parent is dropped there, so only the service's
- * own debug token sets it.
- *
- * The same contract as golang-basics' libs/httpx (ForceTrace, IsDebugTrace,
- * FollowDebugTrace): a debug trace crosses services of both stacks.
+ * Force sampling before span creation and propagate dbg=1 in tracestate.
+ * followDebugTrace enables logs for marked spans. Untrusted remote parents
+ * lose tracestate so external callers cannot forge debug traces.
  */
 import {
   type Context,

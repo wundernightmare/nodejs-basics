@@ -1,24 +1,6 @@
 /**
- * Centralised PostgreSQL pool configuration.
- *
- * The backend's primary store sits under every HTTP request — connect /
- * pool / failover correctness is load-bearing. This builder takes the
- * DATABASE_* env surface (see @base/config env.registry.ts) and returns:
- *
- *   1. A `PoolConfig` object ready for `new Pool(opts)`, already merged
- *      with TLS material and pool-size knobs.
- *   2. A `useNative` flag — when true the provider calls
- *      `require('pg').native.Pool` so libpq handles the URL (multi-host,
- *      primary discovery via `target_session_attrs=read-write`). Pure-JS
- *      `pg-connection-string` does NOT parse CSV host lists, so
- *      multi-host URLs require pg-native.
- *   3. A typed retry policy for app-level `withRetry` wrappers around
- *      idempotent SQL.
- *
- * Defaults: a bare `DATABASE_URL=postgresql://…` yields max=20, idle=30s,
- * connect=5s, keepAlive on, plus server-side statement_timeout=30s,
- * lock_timeout=5s + idle_in_transaction=60s on every connection — disableable via
- * `DATABASE_STATEMENT_TIMEOUT_MS=0`.
+ * Build pool, session-guard, and retry settings from DATABASE_* values.
+ * Multi-host primary discovery requires the native libpq-backed pool.
  */
 import { readFileSync } from "node:fs";
 
@@ -95,8 +77,6 @@ export function buildPostgresConfig(
   }
 
   const useNative = readBool(config, "DATABASE_USE_NATIVE");
-
-  // ── Libpq-layer params decorated into the URL ────────────────────────────
   //
   // target_session_attrs, connect_timeout, application_name, sslmode live
   // here so the pg-native branch (which forwards the URL to libpq)
@@ -146,8 +126,6 @@ export function buildPostgresConfig(
     : (false as const);
   // In pg 8.23, a URL's sslmode overrides the explicit ssl object.
   const connectionString = useNative || ssl === false ? decorated : withoutSSLMode(decorated);
-
-  // ── Session-level server budgets ─────────────────────────────────────────
   //
   // statement_timeout + idle_in_transaction_session_timeout are set via
   // SET on every new connection so they apply to every host in a
@@ -174,8 +152,6 @@ export function buildPostgresConfig(
     sessionInit.push(`SET idle_in_transaction_session_timeout = ${idleInTxTimeoutMs}`);
     sessionTimeouts["idle_in_transaction_session_timeout"] = idleInTxTimeoutMs;
   }
-
-  // ── Pool / query knobs ───────────────────────────────────────────────────
   const poolOptions: PoolConfig = {
     connectionString,
     // TCP keepalive defaults to on — managed LBs (AWS NLB, GCP, Yandex)

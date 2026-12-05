@@ -1,13 +1,4 @@
-/**
- * @base/contracts — the TypeScript side of the contracts in api/tsp.
- *
- * Generated, never edited (`just contracts`):
- *   tasksapi.gen.ts  the HTTP contract, from api/openapi3/tasks.openapi.yaml
- *   events.gen.ts    the Kafka events, from api/jsonschema/*.json
- *   events.schemas.gen.ts  the same JSON Schemas, for isTaskCreatedEvent (events.ts)
- * This module names the types a producer, a consumer, a client or a test
- * reaches for, and createTasksClient (client.ts) — the typed client.
- */
+/** Generated HTTP and event contracts plus their typed client and validators. */
 export type { components, operations, paths } from "./tasksapi.gen.js";
 export { createTasksClient, type TasksClient } from "./client.js";
 

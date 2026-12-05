@@ -1,12 +1,4 @@
-/**
- * The application, assembled: the Fastify adapter with its plugins and hooks,
- * the NestJS module tree, the global pipes and filters. `createApp` returns
- * the app *before* it listens, so main.ts (listen on PORT) and the contract
- * integration spec (fastify `inject`, no port) share the exact same wiring —
- * a test that passes here passes against the process, and vice versa.
- *
- * main.ts must import ./instrumentation.js before this file (telemetry first).
- */
+/** Assemble the app before it listens. main.ts must import instrumentation first. */
 import "reflect-metadata";
 
 import cookie from "@fastify/cookie";

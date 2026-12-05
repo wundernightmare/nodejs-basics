@@ -1,16 +1,6 @@
 /**
- * A finished span as text and back: what the arena keeps.
- *
- * The text is JSON of one flat array — the cheapest encoding there is in
- * Node (JSON.stringify and JSON.parse are native), and written into the
- * arena's bytes it leaves nothing on the heap. What does not travel with a
- * span: the trace id (the record header has it), the resource (one per
- * provider) and the instrumentation scope (a few per process, named by a
- * number).
- *
- * JSON has no NaN and no infinities: such an attribute value comes back
- * absent from an array or as null. Everything else an attribute may hold —
- * strings, finite numbers, booleans and arrays of them — is restored exactly.
+ * Encode spans as flat JSON arrays; trace ID, resource, and common scopes are
+ * stored separately. Non-finite numbers lose precision according to JSON rules.
  */
 import {
   type Attributes,

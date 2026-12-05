@@ -52,40 +52,9 @@ export interface ReadinessCheck {
 export const READINESS_CHECKS = Symbol("READINESS_CHECKS");
 
 /**
- * Aggregates dependency health checks for GET /readyz, plus a readiness gate
- * that shutdown closes first.
- *
- * Provide checks in your AppModule:
- *
- *   {
- *     provide: READINESS_CHECKS,
- *     inject: [PG_POOL, VALKEY_CLIENT],
- *     useFactory: (pg: Pool, valkey: Valkey): ReadinessCheck[] => [
- *       { name: "db",     check: async () => { await pg.query("SELECT 1"); return "ok"; } },
- *       { name: "valkey", check: async () => { await valkey.ping();        return "ok"; }, optional: true },
- *     ],
- *   }
- *
- * or register one from the service that owns the dependency (ObservabilityModule
- * is global, so ReadinessService is injectable anywhere):
- *
- *   constructor(readiness: ReadinessService) {
- *     readiness.register({ name: "kafka", check: async () => this.status() });
- *   }
- *
- * Shutdown order (Nest calls hooks in this sequence on app.close()/SIGTERM):
- *   1. beforeApplicationShutdown  → this service flips the gate: /readyz = 503 not_ready,
- *                                   then waits HTTP_SHUTDOWN_DELAY_MS while requests are
- *                                   still served — the time load balancers need to notice
- *   2. dispose()                  → Nest closes the API listener (in-flight requests drain)
- *   3. onApplicationShutdown      → AdminServerService closes the admin listener last
- * — the same order as golang-basics' httpx.Server.Run (SetReady(false) → API → admin),
- * so load balancers stop routing before the socket goes away and probes keep
- * answering while the API drains.
- *
- * Checks run at boot and every HEALTH_CHECK_INTERVAL_MS. /readyz returns the
- * latest snapshot without calling dependencies. Each result is exported as
- * health_check_up{check,critical} (1 passing, 0 failing).
+ * Aggregate cached dependency checks behind a shutdown-controlled gate.
+ * Critical failures return 503; optional failures degrade readiness. Shutdown
+ * closes the gate before draining API traffic and closes the admin listener last.
  */
 @Injectable()
 export class ReadinessService

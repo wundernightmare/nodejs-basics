@@ -6,10 +6,6 @@ import { meta, propertyRuns, testCase } from "@base/testing";
 import { HTTP_STATUS_TITLES, problemDetail } from "./problem-detail.js";
 import { withRequestId } from "./request-context.js";
 
-// Property tests are the fuzz layer (README "Property-based testing"): 100
-// generated cases per property under `pnpm test`, FC_NUM_RUNS=5000 under
-// `pnpm fuzz`. Same rule as `propertyRuns()` in @base/testing, which this
-// package does not depend on.
 const numRuns = propertyRuns();
 
 const STANDARD = new Set(["type", "title", "status", "detail"]);

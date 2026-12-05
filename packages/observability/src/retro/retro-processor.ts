@@ -1,44 +1,10 @@
 /**
- * Retroactive sampling inside one process: the spans of an unsampled trace
- * are kept for a while, and a warn / error log line of that trace sends them
- * to the trace store after all.
+ * Buffer unsampled spans in bounded off-heap rings and export a trace when
+ * triggered by warn/error logs or an external caller. Later spans of triggered
+ * traces export directly. Fixed memory and trigger rates bound incident load.
  *
- * Head sampling decides before the request is processed, so the trace of a
- * failure is kept only by luck (the ratio). With the buffer on:
- *
- *  1. the sampler records an unsampled span instead of dropping it
- *     (trace-sampler.ts, recordUnsampled);
- *  2. RetroProcessor passes sampled spans on to the exporting processor; an
- *     unsampled one is encoded into an arena of byte rings (arena.ts) and let
- *     go — the oldest spans leave the arena when it is full;
- *  3. a log line of level warn or above written inside an unsampled span
- *     triggers its trace (@base/logger asks the trigger bound to it): the
- *     spans of the trace are decoded and exported, and so is every span of it
- *     that ends later. The line carries trace.id, as the lines of a sampled
- *     trace do; the other lines of an unsampled trace carry the id as
- *     trace.unsampled_id — found together, never a dead link.
- *
- * The budget: the memory of the arena (OTEL_RETRO_BUFFER_MIB), allocated once
- * and never exceeded, and the traces triggered a second at most
- * (OTEL_RETRO_TRIGGERS_PER_SECOND) — a storm of errors does not become a
- * storm of exports.
- *
- * Limits. What is not guaranteed is the past: a span that left the arena
- * before the trigger is gone, and trace_retro_buffer_horizon_seconds shows
- * how far back it reaches. A restart loses the arena.
- *
- * Across services. The trigger is local: the decision sent downstream stays
- * "not sampled", so the trace holds the spans of this process (the lines of
- * the other services carry the same id as trace.unsampled_id). trigger() is
- * where a bus between the services plugs in — it exports a trace another
- * service asked for, on a rate of its own — and onLocalTrigger() tells the
- * bus what this one triggered.
- *
- * At sample ratio 1 with trusted parents nothing is unsampled and the arena
- * stays empty.
- *
- * The design of golang-basics' libs/otelx/retro and of wundernightmare's telemetry
- * crate (the rate apart for triggers from outside is the crate's).
+ * Evicted spans and process-local buffers are not recoverable. Downstream
+ * sampling decisions remain unchanged; cross-service triggers require a bus.
  */
 import { type Context, type Meter, TraceFlags } from "@opentelemetry/api";
 import type { Resource } from "@opentelemetry/resources";

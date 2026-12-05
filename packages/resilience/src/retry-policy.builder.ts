@@ -3,23 +3,8 @@ import type { ConfigService } from "@nestjs/config";
 import { computeJitteredDelay, sleep } from "./backoff.js";
 
 /**
- * Normalised retry policy shared across every downstream driver
- * (ClickHouse, ScyllaDB, Valkey, Kafka, outbound HTTP). The four knobs
- * are the minimum surface that allows an operator to reason about
- * worst-case recovery time without reading driver internals:
- *
- *   maxAttempts  — absolute retry cap (0 means "no retries, fail fast")
- *   baseDelayMs  — cap on the jitter window on the first retry
- *   maxDelayMs   — ceiling on the cap after exponential growth
- *   budgetMs     — wall-clock budget across the entire retry sequence;
- *                  `withRetry` stops honouring `maxAttempts` once the
- *                  budget is exhausted, which bounds the caller's
- *                  blocking time regardless of how many attempts remain.
- *
- * Driver-side policies (cassandra-driver, iovalkey, librdkafka, undici)
- * keep their own reconnect loops — this wrapper is for idempotent
- * *query* retries, not for connection establishment. Callers flip it on
- * per-call site where the semantics are known to be safe.
+ * Bound idempotent operation retries by attempts, jittered delay, and total
+ * wall-clock budget. Connection establishment remains driver-owned.
  */
 export interface RetryPolicy {
   readonly maxAttempts: number;

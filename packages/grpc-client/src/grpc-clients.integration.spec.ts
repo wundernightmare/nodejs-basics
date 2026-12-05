@@ -40,16 +40,7 @@ import { GrpcClients, type GrpcClientsOptions } from "./grpc-clients.js";
 import type { GrpcTargetConfig } from "./grpc-config.js";
 import { type BreakerState, isCircuitOpen } from "./grpc-policy.js";
 
-/**
- * GrpcClients in front of real servers: Jaeger's OTLP receiver (a unary
- * call) and query API (a server stream) over every transport the wiring can
- * be configured for, an HTTP gateway answering instead of the service, a
- * database at a gRPC address — and, in the chaos part, Toxiproxy in between.
- *
- * The scenarios are golang-basics' libs/grpcx/integration, one for one. Where
- * grpc-js behaves differently from grpc-go, the test says so and pins what
- * the Node client does.
- */
+/** Verify unary and streaming calls, transport failures, and chaos against real servers. */
 const infra = integration("postgres", "toxiproxy");
 
 /** The one target every test client declares. */
@@ -238,8 +229,6 @@ describe.skipIf(infra.skip)(
       await capture.stop();
     });
 
-    // ─── The protocol, on a healthy network ────────────────────────────────────
-
     describe("protocol", () => {
       it.each([
         { name: "cleartext", port: () => server.ports.plain, target: { insecure: true } },
@@ -376,8 +365,6 @@ describe.skipIf(infra.skip)(
       });
     });
 
-    // ─── TLS: a real server's certificates and a real server's refusals ────────
-
     describe("TLS", () => {
       it.each([
         {
@@ -473,8 +460,6 @@ describe.skipIf(infra.skip)(
       });
     });
 
-    // ─── Peers that are not the gRPC service the call was meant for ────────────
-
     describe("peers", () => {
       const answers = [
         // Unlike grpc-go, grpc-js does not retry these: the HTTP response headers
@@ -533,8 +518,6 @@ describe.skipIf(infra.skip)(
         },
       );
     });
-
-    // ─── The network: Toxiproxy between the client and the real server ─────────
     //
     // gRPC keeps one long-lived connection and reconnects on its own schedule,
     // so what a fault costs depends on when it hits and on waitForReady.

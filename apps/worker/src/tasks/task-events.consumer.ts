@@ -1,17 +1,4 @@
-/**
- * Drains the `tasks.events` Kafka topic (produced by apps/api) and, for each
- * `task.created` event (TaskCreatedEvent — generated from api/tsp/events.tsp,
- * the same type the producer writes), enqueues a job that
- * TaskEventsProcessor handles. The Kafka side (connect, commit, pause and
- * backoff, the dead-letter topic, tracing) is @base/kafka's
- * KafkaConsumerRunner; this class is the part every consumer writes for
- * itself: decode the event, hand it off — and say which failures retrying
- * cannot fix (KafkaPermanentError: parked on tasks.events.dlq) and which are
- * the job queue's, not the event's (KafkaBackpressureError: waited out).
- *
- * Its metrics are the runner's (kafka_consumer_records_total{topic="tasks.events"})
- * and the job queue's (job_runs_total{queue="task-events"}) — nothing of its own.
- */
+/** Decode task events and enqueue jobs; permanent failures park, queue pressure retries. */
 import {
   Inject,
   Injectable,

@@ -1,28 +1,9 @@
 #!/usr/bin/env node
 /**
- * cover.mjs — coverage per test layer, merged across layers.
- *
- *   node scripts/cover.mjs unit          # vitest project unit        → .cover/unit
- *   node scripts/cover.mjs integration   # vitest project integration → .cover/integration
- *   node scripts/cover.mjs e2e           # spawned api+worker bundles under NODE_V8_COVERAGE + Playwright → .cover/e2e
- *   node scripts/cover.mjs merge [--diff-base <breakdown.json>] [--diff-threshold <pct>]
- *                                        # .cover/* → .cover/merged, coverage-breakdown.json, gate
- *
- * Every layer ends up as an istanbul `coverage-final.json`: vitest writes it
- * directly (provider v8, reporter json); the e2e layer is the raw V8 output
- * of the real processes (Vite bundles), remapped through their source maps
- * to `src/**` by scripts/v8-to-istanbul.mjs (ast-v8-to-istanbul).
- *
- * The merge is LINE-based, on purpose. vitest's statement maps come from the
- * source AST of each file, the e2e layer's from the AST of the bundle mapped
- * back through the source map — statement boundaries and ids differ, so an
- * istanbul key-by-key merge would misattribute hits. Instead: the set of executable lines of every file is
- * what vitest reports (it lists every included file, covered or not), and a
- * line is covered when ANY layer hit it. The e2e layer only contributes hits.
- * Nothing is counted twice; branches / functions are not gated. The result
- * is coverage-merged.lcov (DA records) + a per-package breakdown, gated on
- * scripts/cover.config.mjs — the same thing `just cov-check` and the
- * `coverage` CI job run.
+ * Collect unit, integration, and spawned-e2e Istanbul profiles, or merge them.
+ * Merge executable lines rather than statement IDs because source and remapped
+ * bundle ASTs differ. E2E contributes hits only. merge supports --diff-base and
+ * --diff-threshold, writes LCOV and package breakdowns, and enforces the gate.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

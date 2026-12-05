@@ -3,11 +3,7 @@ import { type DynamicModule, Global, Module } from "@nestjs/common";
 import { OutboxRelay } from "./outbox.relay.js";
 import { OutboxWriter } from "./outbox.writer.js";
 
-/**
- * The outbox: OutboxWriter for use cases, OutboxRelay running in the
- * background. Needs DatabaseModule (PG_POOL), and KafkaModule for the relay;
- * the table comes from migrations/0001_init.sql.
- */
+/** Provide transactional writes and optional Kafka relay; the schema comes from migrations. */
 @Global()
 @Module({})
 export class OutboxModule {

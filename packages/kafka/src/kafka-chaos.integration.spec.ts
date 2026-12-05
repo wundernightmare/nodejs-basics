@@ -7,16 +7,7 @@ import { captureLogs, integration, meta, pausable, pause, testCase, unique } fro
 import { KafkaSendError } from "./kafka-errors.js";
 import { KafkaProducerService } from "./kafka.provider.js";
 
-/**
- * A broker that stops answering — frozen, not gone: connections stay open and
- * nothing comes back (a wedged broker, a GC pause, a full disk). Kafka cannot
- * sit behind Toxiproxy (clients dial the advertised address), so the
- * container is frozen instead. The counterpart of containers.Pause in
- * golang-basics.
- *
- * Only a broker this run started can be frozen: against `just deps` or a CI
- * service the suite is skipped.
- */
+/** Freeze a suite-owned broker to test silent peers; advertised addresses preclude Toxiproxy. */
 const infra = integration("kafka");
 
 const MESSAGE_TIMEOUT_MS = 3_000;

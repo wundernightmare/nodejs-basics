@@ -1,19 +1,4 @@
-/**
- * Real servers for the outbound gRPC suites (packages/grpc-client): the
- * counterpart of golang-basics' libs/grpcx/integration stack.
- *
- *   startGrpcServer(pki)   Jaeger v2 — a real gRPC server: its OTLP receiver
- *                          (TraceService/Export, unary) on six listeners
- *                          (cleartext, TLS, mutual TLS, TLS 1.3 only, an
- *                          expired certificate, a counted one) and its query
- *                          API (QueryService/FindTraces, server-streaming).
- *   startHttpGateway(pki)  Caddy — an HTTP server that is not a gRPC server:
- *                          what a call meets when an ingress, a mesh sidecar
- *                          or a misrouted address answers instead.
- *
- * The messages are written and read on the protobuf wire by hand (a few
- * fields each), so the suites need no generated code.
- */
+/** Run Jaeger gRPC and Caddy HTTP fixtures; minimal protobuf encoding avoids generated code. */
 import { randomBytes } from "node:crypto";
 
 import { GenericContainer, Wait } from "testcontainers";
@@ -26,8 +11,6 @@ const LABELS = { "nodejs-basics.role": "integration-test" };
 /** Full names of the methods the suites call. */
 export const EXPORT_METHOD = "/opentelemetry.proto.collector.trace.v1.TraceService/Export";
 export const FIND_TRACES_METHOD = "/jaeger.api_v3.QueryService/FindTraces";
-
-// ─── Protobuf wire, the little of it that is needed ──────────────────────────
 
 function varint(value: number | bigint): Buffer {
   const out: number[] = [];
@@ -160,8 +143,6 @@ export function countSpans(tracesData: Buffer): number {
   }
   return count;
 }
-
-// ─── Jaeger: the real gRPC server ────────────────────────────────────────────
 
 export const GRPC_SERVER_IMAGE = "jaegertracing/jaeger:2.21.0";
 
@@ -324,8 +305,6 @@ export async function startGrpcServer(pki: Pki): Promise<GrpcServer> {
     },
   };
 }
-
-// ─── Caddy: an HTTP server where a gRPC service was expected ─────────────────
 
 export const HTTP_GATEWAY_IMAGE = "caddy:2.10.2";
 

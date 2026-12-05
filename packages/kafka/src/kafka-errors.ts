@@ -1,30 +1,7 @@
 /**
- * What `KafkaProducerService.send()` can fail with — one registry, so callers
- * branch on a `kind` and a `retryable` flag instead of librdkafka codes.
- *
- * Every error send() throws is a {@link KafkaSendError}. The one decision a
- * caller has to make:
- *
- *   try {
- *     await kafka.send(record);
- *   } catch (err) {
- *     if (err instanceof KafkaSendError && err.retryable) {
- *       // keep the event and send it again later (the outbox does this)
- *     } else {
- *       // the record itself is wrong — fix it or park it, retrying won't help
- *     }
- *   }
- *
- * Before an error reaches you, two layers already retried:
- *   - librdkafka retries broker-side failures (leader moves, timeouts,
- *     lost connections) until `message.timeout.ms` (30 s) — an `unavailable`
- *     you see means that budget is spent;
- *   - send() itself waits out short local back-pressure (`queue_full`,
- *     `not_connected`) for up to `waitMs` (default 5 s, never past the
- *     request's deadline) — pass `{ waitMs: 0 }` to fail fast.
- *
- * `retryable: false` (kind `rejected`) means the same record will fail the
- * same way: an outbox-style caller stops retrying it and alerts ("poison").
+ * send() throws only KafkaSendError. Retryable failures may succeed later;
+ * rejected records will not. Broker retries and local backpressure waits have
+ * already exhausted their configured budgets before an error reaches callers.
  */
 
 /** librdkafka error codes send() distinguishes (lib/error.js `codes`). */

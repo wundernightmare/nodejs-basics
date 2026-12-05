@@ -61,34 +61,9 @@ export interface KafkaSendOptions {
 }
 
 /**
- * The application's Kafka producer. Use `send()` — it traces and propagates
- * the trace context — never a raw producer.
- *
- * Connection is the service's job, not the caller's:
- *   - bootstrap does not wait for the broker: connect runs in the background
- *     and retries with backoff (1 s → 30 s) until it sticks. A kafkajs-compat
- *     producer whose connect() failed can never connect again, so every
- *     attempt gets a fresh one.
- *   - a fatal librdkafka error (the idempotent producer's sequence state is
- *     broken) leaves the producer unusable; it is replaced the same way.
- *   - send() fails only with a KafkaSendError (kafka-errors.ts: the registry of
- *     kinds, which are retryable, and what to do about each).
- *   - shutdown never waits for a connect in flight: kafkajs-compat waits for
- *     its metadata request (one connection-setup cycle, ~12 s) before it can
- *     disconnect, and Nest ends the process once the close hooks return.
- *     One connect() is one attempt (kafkaJsConfig, reconnect.ts) — no
- *     retry loop inside the client to outlive the shutdown.
- *   - a send still waiting for its ack when the producer disconnects would
- *     never settle (the client drops its delivery report): shutdown rejects
- *     it with a retryable `not_connected`, so its caller (the outbox relay's
- *     open transaction) can let go.
- *
- * Every send() counts its messages in kafka_producer_records_total{client,
- * topic, result} (result: ok, or the KafkaSendError kind) and its time to the
- * broker's ack — back-pressure waits included — in
- * kafka_producer_send_duration_seconds{client,topic}. The consumer's
- * dead-letter sends go through here too (client="consumer", topic = the
- * dead-letter topic).
+ * Own producer connection and replacement; callers use send(), never the raw
+ * client. Each connect attempt uses a fresh client. Shutdown rejects pending
+ * sends because disconnected clients can drop their delivery reports.
  */
 @Injectable()
 @Global()

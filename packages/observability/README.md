@@ -49,13 +49,11 @@ Nothing on this listener goes through the API's access log, request metrics or
 tracing, so probes and scrapes never show up as traffic. **Keep it off the
 ingress** — it is the listener that exposes internals.
 
-**bearer**: the mutations require `Authorization: Bearer <ADMIN_TOKEN>` when
-`ADMIN_TOKEN` is set (constant-time compare; `401 application/problem+json`
-with `WWW-Authenticate: Bearer realm="admin"` otherwise, logged at warn).
-Without a token the config loader refuses to start unless `ADMIN_HOST` is
-loopback or `ADMIN_INSECURE=true` (what `just dev` and `docker/stack.yml`
-set); the mutations are then open and the "Admin server listening" log line
-says `auth=off`. Reads and probes never need a token.
+**bearer**: every `/admin/*` and `/debug/*` route requires
+`Authorization: Bearer <ADMIN_TOKEN>` when configured. Probes, `/metrics`, and
+`/version` remain public. Rejections return a 401 problem and are logged.
+Without a token, startup requires loopback or `ADMIN_INSECURE=true`; the
+listening log then explicitly reports `auth=off`.
 
 **Errors** are RFC 9457 `application/problem+json` everywhere on this listener:
 `404` for an unknown route, `405` (+ `Allow`) for a known route with the wrong
@@ -166,7 +164,7 @@ admin).
 | ------------------- | ------- | -------------------------------------------------------------------- |
 | `ADMIN_PORT`        | `9090`  | Admin listener port                                                  |
 | `ADMIN_HOST`        | `0.0.0.0` | Admin listener address                                             |
-| `ADMIN_TOKEN`       | *(empty)* | Bearer token for the mutations; required unless `ADMIN_HOST` is loopback |
+| `ADMIN_TOKEN`       | *(empty)* | Bearer token for `/admin/*` and `/debug/*`; required unless `ADMIN_HOST` is loopback |
 | `ADMIN_INSECURE`    | `false` | Start without a token on a non-loopback `ADMIN_HOST` (`auth=off`)    |
 | `HTTP_SHUTDOWN_DELAY_MS` | `2000` | Serving time between `/readyz` → 503 and the API drain        |
 | `DEBUG_TOKEN`       | *(empty)* | `X-Debug-Token` value for per-request debug logging; empty = off   |

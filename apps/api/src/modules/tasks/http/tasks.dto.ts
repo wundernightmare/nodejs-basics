@@ -1,13 +1,4 @@
-/**
- * Request DTOs for tasks endpoints. Built with nestjs-zod's `createZodDto`
- * so the same schema fuels runtime validation and TS types.
- *
- * They mirror the contract (api/tsp/tasks.tsp) member for member: the
- * document promises what is accepted, these schemas enforce it, and
- * Schemathesis (`just schemathesis`) checks the two agree — a
- * schema-compliant request is always accepted, a non-compliant one is a 400
- * problem, never a 500.
- */
+/** Runtime schemas must accept exactly what api/tsp/tasks.tsp declares. */
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 

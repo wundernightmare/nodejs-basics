@@ -1,15 +1,4 @@
-/**
- * NestJS LoggerService backed by pino.
- *
- * Implements LoggerService so it can be passed to:
- *   app.useLogger(appLogger)             – replaces the NestJS bootstrap logger
- *   new Logger(ctx) from @nestjs/common  – all calls are delegated here
- *   @Inject(AppLogger)                   – direct injection into services
- *
- * NestJS Logger.error(message, stack?, context?) convention is handled
- * explicitly: if the second argument contains a newline it is treated as a
- * stack trace and mapped to ECS error.* fields.
- */
+/** Adapt pino to NestJS, including its error(message, stack, context) signature. */
 import { Injectable, type LogLevel, type LoggerService, Optional } from "@nestjs/common";
 import type { Logger as PinoInstance } from "pino";
 
@@ -34,8 +23,6 @@ export class AppLogger implements LoggerService {
   child(context: string): PinoInstance {
     return this._pino.child({ "log.logger": context });
   }
-
-  // ─── LoggerService interface ───────────────────────────────────────────────
 
   log(message: unknown, context?: string): void {
     this._pino.info({ "log.logger": context }, stringify(message));

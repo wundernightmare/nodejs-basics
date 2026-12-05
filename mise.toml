@@ -1,17 +1,5 @@
-# mise tool versions for local development.
-#
-# Pins the toolchain so clones / CI all resolve the same binaries. Node + pnpm
-# drive the workspace (pnpm itself is pinned by `packageManager` in
-# package.json and installed by corepack); k6 drives the load tests. The AppSec
-# toolchain (semgrep / gitleaks / osv-scanner / hadolint / syft / grype /
-# cosign) is installed by `just setup-sec`; checks run via `just sec` and the
-# docker-scan recipes. Versions mirror the golang-basics / rust-basics sibling
-# repos so the family drifts together.
-#
-# CI never hard-codes a version: both pipelines' `versions` job runs
-# scripts/mise-pins.sh over this file and uses the result everywhere, down to
-# the scanner `image:` tags. Bump here, nothing in .github/ or .gitlab-ci.yml
-# changes.
+# Pin local and CI toolchains here. pnpm is pinned in package.json instead.
+# CI publishes these values through scripts/mise-pins.sh.
 
 [tools]
 node = "26.13.1"

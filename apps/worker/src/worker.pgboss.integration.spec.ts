@@ -9,10 +9,7 @@ import { integration, meta, testCase } from "@base/testing";
 
 import { TASK_JOBS } from "./tasks/task-events.consumer.js";
 
-/**
- * The worker without VALKEY_URL: its jobs run on pg-boss in Postgres. The
- * module tree the process builds, not the adapter alone.
- */
+/** Verify the complete worker module selects pg-boss without Valkey. */
 const infra = integration("postgres", "kafka");
 
 describe.skipIf(infra.skip)("apps/worker on Kafka + Postgres (integration)", () => {

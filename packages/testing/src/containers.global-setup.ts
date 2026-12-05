@@ -1,23 +1,7 @@
 /**
- * vitest globalSetup of the integration project: the backing services as
- * containers, started for the run and stopped after it — the Node counterpart
- * of golang-basics' testx/containers.
- *
- * - Only what the selected spec files ask for is started: a file says what it
- *   needs with `integration("postgres", "toxiproxy")`, and this setup reads
- *   that. `pnpm test:integration some.file` starts that file's services only.
- * - A service whose variable is already set (DATABASE_URL / VALKEY_URL /
- *   KAFKA_BROKERS from `just deps`, the CI job, a shared stand) is used as it
- *   is; nothing is started for it. Toxiproxy then proxies to that address.
- * - No container runtime: locally nothing is started and the suites skip
- *   themselves; on CI (`CI` set) `integration()` fails them.
- * - Suites share the containers and isolate with `unique()` — a table, a key
- *   prefix, a topic — never a fresh container.
- *
- * Images are the ones docker/deps.yml runs, behind the same registry
- * variables (DOCKER_HUB, GHCR). Rootless Podman needs
- * TESTCONTAINERS_RYUK_DISABLED=true; the teardown below stops everything
- * either way.
+ * Start only requested, unconfigured services for integration suites. Existing
+ * endpoints are reused. Local suites skip without a runtime; CI must fail.
+ * Suites share containers and isolate data with unique names.
  */
 import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";

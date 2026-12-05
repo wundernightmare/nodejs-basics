@@ -1,11 +1,4 @@
-/**
- * OpenTelemetry SDK bootstrap for the worker. MUST be the first import in
- * main.ts. No Fastify here — the worker has no inbound HTTP beyond the admin
- * server; its spans come from the Kafka consumer and the BullMQ processor
- * (@base/kafka traceKafkaMessage, @base/jobs traceJob). See
- * apps/api/src/instrumentation.ts for why patching instrumentations are not
- * used in the bundle.
- */
+/** Initialize telemetry first; worker spans come from explicit Kafka and job tracing. */
 // Must stay the first import: the service name default and the configuration.
 import "./boot.js";
 

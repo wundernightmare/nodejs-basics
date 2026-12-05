@@ -8,14 +8,7 @@ import { captureLogs, meta, testCase } from "@base/testing";
 import { KafkaConsumerRunner } from "./kafka-consumer.js";
 import { KafkaProducerService } from "./kafka.provider.js";
 
-/**
- * Connecting without a broker, with the real client: the clients connect in
- * the background, and Reconnect (reconnect.ts) owns the retrying. Since
- * kafka-javascript 1.11 the compat connect() retries by itself unless told
- * not to (kafkaJsConfig: `retry.retries: 0`); left on, a dead broker is
- * reported only after ~80 s of hidden attempts, and that loop outlives the
- * shutdown. No broker needed — 127.0.0.1:1 refuses every connection.
- */
+/** Verify kafka-javascript 1.11+ performs one connect attempt and Reconnect owns retries. */
 const NO_BROKER = "127.0.0.1:1";
 // One attempt: the connection-setup timeout (11 s) + 1 s, and for the
 // consumer its createTopics ask before it (5 s). The client's own retry loop

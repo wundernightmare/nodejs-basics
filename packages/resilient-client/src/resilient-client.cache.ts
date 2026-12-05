@@ -1,7 +1,5 @@
 import { Readable } from "node:stream";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 export interface CachedEntry {
   statusCode: number;
   headers: Record<string, string | string[]>;
@@ -52,8 +50,6 @@ export interface ValkeyLike {
   set(key: string, value: string, ...args: unknown[]): Promise<string | null>;
   del(key: string): Promise<number>;
 }
-
-// ─── Adapters ─────────────────────────────────────────────────────────────────
 
 /** In-process LRU-less cache backed by a plain Map. Safe for single-process Node. */
 export class MemoryCache implements CacheAdapter {
@@ -129,8 +125,6 @@ export class ValkeyCache implements CacheAdapter {
     await this.client.del(this.prefix + key);
   }
 }
-
-// ─── Internal: cached body stream ─────────────────────────────────────────────
 
 /**
  * A Readable stream backed by an in-memory Buffer that also exposes the

@@ -3,16 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { SPAWN, startServices } from "./fixtures/services.js";
 import { API_ADMIN_URL, API_URL, WORKER_ADMIN_URL } from "./helpers/env.js";
 
-/**
- * Wait for the stack to be reachable before the suite runs. Two modes:
- *
- * - default: the stack is already running (`just stack-up` — the production
- *   images against docker/deps.yml); we only poll until the api's health and
- *   both admin servers answer.
- * - E2E_SPAWN=1: the harness launches the built api + worker itself
- *   (fixtures/services.ts) — the mode `scripts/cover.mjs e2e` uses so the
- *   processes' NODE_V8_COVERAGE counters join the merged coverage.
- */
+/** Wait for the existing stack or the processes spawned by E2E_SPAWN=1. */
 async function waitFor(url: string, tries = 120): Promise<void> {
   for (let i = 0; i < tries; i++) {
     try {

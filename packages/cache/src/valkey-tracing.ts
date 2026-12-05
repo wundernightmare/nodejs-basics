@@ -1,16 +1,6 @@
 /**
- * CLIENT spans for Valkey commands — the `valkeyotel` wrapper of the Go
- * sibling. There is no OTel instrumentation for iovalkey (the ioredis one
- * patches the `ioredis` module only), and a patching one could not see a
- * module the Vite bundle imported before instrumentation.ts ran — so the
- * client's `sendCommand`, which every command goes through, is wrapped on
- * the instance.
- *
- * Only commands with an active parent span are traced (readiness PINGs and
- * the metrics gauges would otherwise open a root trace every few seconds).
- * Pipelines / MULTI are written by the pipeline itself and are not traced.
- * Arguments are never recorded — keys and values may carry user data; the
- * span says which command, not what it touched.
+ * Trace commands with an active parent by wrapping sendCommand. Arguments are
+ * never recorded. Pipelines and MULTI require separate instrumentation.
  */
 import { type Attributes, context, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { Redis as Valkey } from "iovalkey";

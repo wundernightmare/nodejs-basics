@@ -1,21 +1,7 @@
 /**
- * Merge libpq query parameters (target_session_attrs, sslmode, connect
- * timeout, application_name) into the connection string.
- *
- * Env keys win over URL-embedded values so a ConfigMap-rendered URL can
- * be overridden by a Secret-mounted knob without re-templating. Skips
- * params the caller didn't set — the original URL stays untouched
- * otherwise.
- *
- * WHATWG `new URL()` rejects libpq multi-host URIs (`h1:5432,h2:5432`
- * isn't a valid hostname in that spec), so we split on the first `?`
- * ourselves: everything before stays verbatim (preserves the CSV host
- * list libpq understands), everything after is reparsed as
- * URLSearchParams where `set` replaces any existing key. Lets pg-native
- * see the primary-selection knobs on every host.
- *
- * A module of its own (`@base/database/connection-string`): the migrate app
- * bundles it without Nest, the pool or the resilience builders.
+ * Merge explicit libpq parameters over URI values without using WHATWG URL,
+ * which rejects multi-host libpq URIs. Other connection-string forms stay
+ * unchanged. This entry point has no Nest or pool dependencies.
  */
 export function decorateConnectionString(
   rawUrl: string,

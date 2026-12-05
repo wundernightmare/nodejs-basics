@@ -70,17 +70,7 @@ export function channelOptionsOf(target: ResolvedGrpcTarget): ChannelOptions {
   };
 }
 
-/**
- * Outbound gRPC, one channel and one resilience policy per configured target
- * — wiring, not a client of its own: grpc-js implements the deadline, the
- * retries, their throttling and the balancing (service config); this adds
- * the circuit breaker, the metrics and the span, as an interceptor.
- *
- *   const grpc = new GrpcClients(targets, { logger, getRemainingMs: remainingMs });
- *   const invoices = grpc.client("billing", InvoicesClient);
- *   …
- *   grpc.close();
- */
+/** Add per-target breakers, metrics, and tracing around grpc-js channel policies. */
 export class GrpcClients {
   readonly #targets = new Map<string, Target>();
   readonly #dispose: () => void;

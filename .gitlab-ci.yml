@@ -1,22 +1,5 @@
-# GitLab CI — mirrors .github/workflows/{ci,appsec,docker}.yml.
-#
-# pnpm workspace (packages/*, apps/*, e2e). The container-backed test job uses
-# GitLab service containers (Postgres + Valkey); e2e + Docker builds use a
-# Docker-in-Docker service. pnpm is pinned by `packageManager` in package.json
-# only: every job (and the Dockerfiles' builder stage) runs `corepack install`,
-# which reads it — scripts/mise-pins.sh also exports it as PNPM_VERSION.
-#
-# Tool versions are NOT written into the security / docker jobs. The `versions`
-# job parses mise.toml and publishes every pin as a dotenv artifact, so this
-# file and `mise install` cannot drift — the same single-source-of-truth trick
-# the GitHub `versions` job uses. Bump a version in mise.toml; nothing here
-# changes. Any job can opt in with `extends: .pins` (see below).
-#
-# Closed networks (self-hosted GitLab, no direct internet): every upstream the
-# security / docker jobs touch is a variable with the public default —
-# registry hosts (DOCKER_HUB / GHCR / GCR), scanner databases, rule packs.
-# Override them as group/project CI/CD variables (same names as .env.example);
-# nothing here needs editing.
+# Mirror the GitHub workflows. Tool pins come from mise.toml and package.json;
+# registry and scanner hosts remain CI variables for closed networks.
 
 stages:
   - prepare
@@ -38,7 +21,6 @@ variables:
   CKJS_LINKING: dynamic
   npm_config_build_from_source: "true"
   npm_config_nodedir: /usr/local
-  # ── Closed-network knobs — defaults are the public upstreams ──────────────
   # Registry hosts, used as the prefix of the scanner / docker images below.
   # Point at a pull-through cache (Harbor proxy project, Nexus docker-proxy,
   # or GitLab's own Dependency Proxy for Docker Hub:
@@ -51,8 +33,6 @@ variables:
   # GRYPE_DB_UPDATE_URL / GRYPE_DB_AUTO_UPDATE are forwarded to grype when set.
   SEMGREP_CONFIG: p/owasp-top-ten p/typescript
   OSV_SCANNER_FLAGS: ""
-
-# ── prepare ───────────────────────────────────────────────────────────────────
 
 # Single source of truth: every pin is read out of mise.toml (+ the pnpm pin
 # out of package.json) and published as a dotenv artifact, which downstream
@@ -86,8 +66,6 @@ versions:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-
-# ── check: typecheck + lint + format across the workspace ─────────────────────
 check:
   stage: check
   script:
@@ -127,8 +105,6 @@ contracts-breaking:
       else
         echo "no base spec on the target branch — first version"
       fi
-
-# ── test layers — mirrors the GitHub unit / integration / e2e jobs ─────────────
 # Each layer writes its coverage (istanbul json) to .cover/<layer> and its
 # Allure results to allure-results/; the `coverage` and `allure-report` jobs
 # in the `report` stage merge them. TZ=UTC for determinism.
@@ -272,8 +248,6 @@ schemathesis:
     paths:
       - allure-results/
 
-# ── report: one coverage number, one Allure report ────────────────────────────
-
 # Merge the three layers, gate (scripts/cover.config.mjs) and ratchet against
 # the default branch's breakdown (its `coverage` artifact, optional so the
 # very first pipeline still passes). Cobertura + the MR percentage come from
@@ -378,8 +352,6 @@ mutation:
     paths:
       - reports/mutation/
       - mutation.log
-
-# ── security (AppSec) — mirrors appsec.yml ────────────────────────────────────
 # Every scanner runs from the same version-pinned image the GitHub pipeline
 # uses. These need neither the test matrix nor each other, so `extends: .pins`
 # lets them start as soon as the pins are known.
@@ -435,8 +407,6 @@ hadolint:
   script:
     # Severity threshold comes from .hadolint.yaml (failure-threshold: warning).
     - hadolint --config .hadolint.yaml "$DOCKERFILE"
-
-# ── docker: build each image, generate an SBOM, scan for CVEs ─────────────────
 # syft and grype run from their own pinned images against a `docker save` tar,
 # so nothing is curl-installed and no docker socket has to be shared into them.
 docker-build-scan:

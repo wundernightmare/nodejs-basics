@@ -1,16 +1,6 @@
 /**
- * Process and runtime metrics — the names golang-basics' Go/process
- * collectors use where one exists (process_*), base units (seconds, bytes),
- * cumulative counters. OTel observable instruments, so the values flow
- * through the shared MeterProvider to the Prometheus exporter.
- *
- * The event-loop delay and utilization are summarised over a fixed window on
- * a timer, not per collect: a scrape (or a curl of /metrics) never empties
- * another scraper's window.
- *
- * File descriptors (process_open_fds / process_max_fds) are read from /proc,
- * so they exist on Linux only — where the services run; elsewhere they are
- * not registered rather than reported as 0.
+ * Export process metrics in base units. Fixed event-loop windows are shared by
+ * scrapers. Linux-only file-descriptor metrics are absent on other platforms.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
@@ -57,8 +47,6 @@ export interface BuildIdentity {
 }
 
 export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => void {
-  // ─── Build ─────────────────────────────────────────────────────────────────
-
   const buildInfo = meter.createObservableGauge("build_info", {
     description: "Build identity of the running service; always 1.",
   });
@@ -73,8 +61,6 @@ export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => v
     result.observe(1, { version: process.version });
   });
 
-  // ─── Logs ──────────────────────────────────────────────────────────────────
-
   const logDropped = meter.createObservableCounter("log_dropped_total", {
     description: "Log records dropped by sampling, by level.",
   });
@@ -83,8 +69,6 @@ export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => v
     result.observe(dropped.debug, { level: "debug" });
     result.observe(dropped.info, { level: "info" });
   });
-
-  // ─── CPU (cumulative since process start) ──────────────────────────────────
 
   const cpuUser = meter.createObservableCounter("process_cpu_user_seconds_total", {
     description: "User-mode CPU time consumed by the process since it started.",
@@ -112,8 +96,6 @@ export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => v
     result.observe(startedAt);
   });
 
-  // ─── File descriptors (Linux) ───────────────────────────────────────────────
-
   if (process.platform === "linux" && existsSync("/proc/self/fd")) {
     const open = meter.createObservableGauge("process_open_fds", {
       description: "Open file descriptors (sockets included).",
@@ -130,8 +112,6 @@ export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => v
       [open, max],
     );
   }
-
-  // ─── Memory ────────────────────────────────────────────────────────────────
 
   const rss = meter.createObservableGauge("process_resident_memory_bytes", {
     description: "Resident set size of the process.",
@@ -174,8 +154,6 @@ export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => v
     },
     [rss, heapUsed, heapTotal, heapLimit, external],
   );
-
-  // ─── Event loop delay (fixed window) ───────────────────────────────────────
 
   const histogram = monitorEventLoopDelay({ resolution: 20 });
   histogram.enable();
@@ -220,8 +198,6 @@ export function registerNodeMetrics(meter: Meter, build: BuildIdentity): () => v
     // Before the first window closes: since start.
     result.observe(elu ?? performance.eventLoopUtilization(started).utilization);
   });
-
-  // ─── GC ────────────────────────────────────────────────────────────────────
 
   const gcDuration = meter.createHistogram("nodejs_gc_duration_seconds", {
     description: "Garbage collection pauses, by kind (minor, major, incremental, weakcb).",

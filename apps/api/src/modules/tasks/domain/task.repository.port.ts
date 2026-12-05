@@ -1,11 +1,3 @@
-/**
- * Repository port for Task — the contract the application layer depends on.
- *
- * The implementation lives in `infrastructure/sql-task.repository.ts`. The
- * use case never imports the implementation directly; it injects via the
- * symbol token below so the dependency arrow points the right way (domain
- * + application know about ports; infrastructure satisfies them).
- */
 import type { Task } from "./task.entity.js";
 
 export const TASK_REPOSITORY = Symbol("TASK_REPOSITORY");

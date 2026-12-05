@@ -1,19 +1,4 @@
-/**
- * A PgBouncer in front of the suite's Postgres — for the tests that establish
- * what works behind a connection pooler and what does not
- * (packages/database/src/pg-bouncer.integration.spec.ts). Unlike the shared
- * services of containers.global-setup.ts this one belongs to the suite that
- * starts it: its configuration is the subject of the test.
- *
- *   const bouncer = await startPgBouncer(infra.url("postgres"), { users: { app: "app" } });
- *   new Pool({ connectionString: bouncer.url("tx") });      // transaction pooling, 4 servers
- *   await bouncer.stop();
- *
- * Aliases: `tx` / `sess` (pool of 4), `tx_one` / `sess_one` (one server
- * connection) — transaction and session pooling over the same database.
- * The image is built from packages/testing/pgbouncer/Dockerfile (Alpine's
- * pgbouncer package) once and kept.
- */
+/** Start suite-owned transaction/session poolers with one or four server connections. */
 import { fileURLToPath } from "node:url";
 
 import { GenericContainer, Wait } from "testcontainers";

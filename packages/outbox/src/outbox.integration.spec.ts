@@ -19,12 +19,7 @@ import {
 import { OutboxRelay } from "./outbox.relay.js";
 import { OutboxOutsideTransactionError, OutboxWriter } from "./outbox.writer.js";
 
-/**
- * The outbox against a real Postgres (the table from migrations/, applied by
- * the integration globalSetup) with a recording stand-in for the producer.
- * Rows are told apart by a unique topic, so rows other suites leave behind
- * do not matter.
- */
+/** Verify real transaction behavior; unique topics isolate rows from other suites. */
 const infra = integration("postgres");
 
 type Sent = Parameters<KafkaProducerService["send"]>[0];

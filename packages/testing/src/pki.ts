@@ -1,13 +1,4 @@
-/**
- * A certificate authority for one test run and what it issued — for the
- * suites that put a client in front of real TLS listeners. Generated with the
- * `openssl` command (Node cannot issue certificates itself); nothing here is
- * a secret and nothing is committed.
- *
- *   server   CN localhost; SAN localhost, host.docker.internal — no IP on purpose
- *   expired  the same names, expired yesterday
- *   client   for a listener that requires a client certificate
- */
+/** Generate disposable CA, server, expired, and client certificates with openssl. */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

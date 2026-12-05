@@ -1,24 +1,7 @@
 #!/usr/bin/env bash
-# schemathesis.sh — property-based API testing against the real process.
-#
-#   scripts/schemathesis.sh              # needs the deps up: `just deps`
-#   SKIP_BUILD=1 scripts/schemathesis.sh # reuse apps/api/dist from a previous build
-#   SCHEMATHESIS_ARGS="--include-method PATCH --phases fuzzing" …  # narrow a run
-#
-# Builds the workspace, starts apps/api from dist/ on a scratch port, waits for
-# /readyz on its admin port, then runs Schemathesis against the API's OpenAPI
-# document (api/openapi3/tasks.openapi.yaml): generated positive and negative
-# requests for every operation, checking that no request yields a 5xx and that
-# every response — status, content type, headers, body — matches the contract.
-# This is the generative layer of the pyramid: it finds inputs no hand-written
-# test thought of. api/schemathesis.toml makes every Schemathesis warning fatal
-# (and says which two are expected, where). Results go to Allure (native reporter) under
-# ALLURE_RESULTS_DIR, next to every other layer.
-#
-# Schemathesis runs from its pinned image (SCHEMATHESIS_VERSION in mise.toml,
-# DOCKER_HUB for a closed network) unless a `schemathesis` binary is on PATH
-# (the GitLab job runs inside the image itself). The container reaches the
-# api through host.docker.internal; the api reaches the deps on localhost.
+# Build and start the API, then validate generated requests against OpenAPI.
+# Requires `just deps`. SKIP_BUILD=1 reuses dist; SCHEMATHESIS_ARGS narrows runs.
+# Use PATH's Schemathesis or the pinned image; write Allure results.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

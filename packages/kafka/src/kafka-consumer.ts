@@ -1,58 +1,11 @@
 /**
- * KafkaConsumerRunner — the at-least-once consumer loop every consumer in the
- * app needs, so a service only writes `handle()`:
+ * At-least-once consumption with per-partition ordering and backoff. A resolved
+ * handle commits offset+1 explicitly. Failures retry and may then dead-letter;
+ * backpressure retries indefinitely, permanent failures park immediately.
  *
- *   const runner = new KafkaConsumerRunner(config, logger, {
- *     groupId: "tasks-worker",
- *     topics: [TASK_EVENTS_TOPIC],
- *     handle: (message) => this.handle(message),
- *   });
- *   runner.start();            // onApplicationBootstrap — does not wait for the broker
- *   await runner.stop();       // onApplicationShutdown
- *   runner.assertRunning();    // a readiness check: connected and in its group
- *
- * Per message: the `x-request-id` header (or a fresh id) in the log context,
- * `x-debug-logging` turns on debug logging, a `process` span continues the
- * producer's trace. Then:
- *
- *   - `handle` resolves → the offset is committed: explicitly, offset + 1.
- *     `enable.auto.commit` is false and the kafkajs-compat layer only *stores*
- *     offsets, so without it a restart re-reads from the last commit (or
- *     from `auto.offset.reset`). A bare `commitOffsets()` inside eachMessage
- *     would commit the previous message (this one is stored only after
- *     eachMessage returns).
- *   - `handle` throws → not committed: the partition is paused, resumed after
- *     a per-partition backoff (KAFKA_CONSUMER_RETRY_BACKOFF_MS doubling up to
- *     KAFKA_CONSUMER_RETRY_BACKOFF_MAX_MS: 1 s → 60 s), and the same message
- *     comes again.
- *     A bare throw would re-fetch at once — a hot loop. After
- *     KAFKA_CONSUMER_MAX_RETRIES retries the message is parked on the
- *     dead-letter topic (KAFKA_DEAD_LETTER_TOPIC, `{topic}.dlq`: key, value
- *     and headers as consumed plus `dlq_*` headers) through `producer`, then
- *     committed — one poison message costs its retries, not the partition.
- *     Without a producer, with `none`, or while the dead-letter send fails,
- *     it keeps its partition and is retried.
- *   - throw {@link KafkaBackpressureError} for "not now, the message is
- *     fine" (a full or unreachable downstream): backoff capped at 5 s, never
- *     counted towards the retries, never dead-lettered.
- *   - throw {@link KafkaPermanentError} for a message that can never succeed
- *     (undecodable, breaks the contract): dead-lettered without retries. Or
- *     return from `handle` to drop it (committed and skipped) when nobody
- *     will ever want it back.
- *
- *   - `handle` takes longer than KAFKA_CONSUMER_HANDLER_TIMEOUT_MS (30 s) →
- *     the attempt fails with {@link KafkaHandlerTimeoutError} and is retried
- *     like any other failure. Each attempt has its own deadline: the calls a
- *     handler makes (Postgres, Valkey, HTTP, gRPC) take what is left of it,
- *     and `from.signal` aborts — a handler that does its own waiting should
- *     listen to it. JavaScript cannot stop a function: one that ignores both
- *     runs on, so the next attempt may overlap it. A handler is idempotent
- *     anyway (at-least-once).
- *
- * KAFKA_CONSUMER_PARTITIONS_CONCURRENTLY partitions are handled in parallel;
- * order within a partition (and so per key) holds. stop() waits for the
- * handlers in flight at most KAFKA_CONSUMER_DRAIN_TIMEOUT_MS (10 s); what has
- * not finished by then is not committed and comes again after the restart.
+ * Each attempt has a deadline and abort signal. JavaScript cannot forcibly
+ * stop a handler that ignores them, so handlers must be idempotent. stop()
+ * waits only for the configured drain period; unfinished work is not committed.
  */
 import { KafkaJS } from "@confluentinc/kafka-javascript";
 import type { ConfigService } from "@nestjs/config";

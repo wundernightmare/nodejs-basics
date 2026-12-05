@@ -33,15 +33,7 @@ export function boardAccess(authorization: string | undefined, token: Secret): b
   return false;
 }
 
-/**
- * Registers BullBoard on /admin/queues, on the listener of `app`.
- *
- * The board retries, promotes and deletes jobs, so on anything but a local
- * stack pass `token`: it shares the API listener, and without the guard
- * access control is left entirely to the ingress / network policy.
- *
- * In local dev: http://localhost:3000/admin/queues/ui
- */
+/** Register the mutating queue UI; pass a token outside a trusted local network. */
 export async function setupBullBoard(
   app: NestFastifyApplication,
   queues: Queue[],

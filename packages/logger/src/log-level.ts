@@ -1,19 +1,6 @@
 /**
- * LogLevel — the runtime-adjustable minimum level of the shared pino logger.
- *
- * The admin server drives it (PUT /admin/log-level) so an operator can turn
- * debug on for one pod without a redeploy. A change is always temporary: set()
- * takes a TTL after which the level reverts to the base level the service was
- * configured with — because a debug level left on by accident is how a disk
- * fills up at 3 a.m. A generation counter makes sure a stale timer never
- * reverts a newer change.
- *
- * pino itself stays pinned at "trace"; pino.config.ts enforces this object's
- * `value` in a `logMethod` hook (and lets a context marked by
- * withDebugLogging() through regardless). That is what lets one request be
- * debugged without touching the level at all — see @base/common.
- *
- * Mirrors libs/httpx/loglevel.go in golang-basics.
+ * Runtime log level with bounded TTL and stale-timer protection. pino stays at
+ * trace so logMethod can also admit explicitly debugged contexts.
  */
 
 export type LogLevelName = "trace" | "debug" | "info" | "warn" | "error" | "fatal" | "silent";

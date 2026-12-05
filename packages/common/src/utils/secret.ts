@@ -8,25 +8,9 @@ function sha256(value: string): Buffer {
 }
 
 /**
- * A secret text value — a password, a token, a key — marked as one in the
- * type system. The counterpart of golang-basics' `secret.String`.
- *
- *   const token = Secret.of(config.get("ADMIN_TOKEN"));
- *   logger.info({ token }, "configured");           // "[redacted:1a2b3c4d]"
- *   headers.authorization = `Bearer ${token.expose()}`;
- *
- * Everything that renders a value — string conversion, a template literal,
- * JSON.stringify (so pino too), util.inspect / console.log — shows
- * "[redacted:<fingerprint>]", and an unset secret shows "", so "unset" stays
- * visible. The one way to the value is `expose()`: every use of a secret is a
- * line that can be grepped for and reviewed. Call it where the value is handed
- * to what needs it (a driver, a header), not earlier.
- *
- * The value sits in a private field, which neither Object.keys, a spread,
- * structuredClone nor util.inspect (showHidden included) reaches.
- *
- * It is not a vault: the string stays in process memory and in a heap
- * snapshot. It guards against the accident, not against the process.
+ * Render as a redacted fingerprint in strings, JSON, and inspection. expose()
+ * is the only accessor; call it only at the trust boundary. Empty input stays
+ * visibly unset. The value remains in process memory and heap snapshots.
  */
 export class Secret {
   /** The unset secret. */

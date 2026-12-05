@@ -6,17 +6,8 @@ import { generateErrorId, PROBLEM_CONTENT_TYPE, problemDetail } from "@base/comm
 import { ecsError, pinoLogger } from "@base/logger";
 
 /**
- * The last line of defence: an error that is neither a domain error (mapped
- * by ERROR_MAP) nor an HttpException (validation, Fastify's own 4xx, routing)
- * — a driver error, a bug — is still answered as an RFC 9457 problem, never
- * as NestJS's bare `{"statusCode":500,"message":"Internal server error"}`.
- * The contract (api/tsp) says every error body is a Problem; this filter
- * keeps that true for the 500 nobody planned. The message never leaks: the
- * body carries the errorId, the log line carries the stack.
- *
- * Each one counts in http_unhandled_errors_total (golang-basics counts its
- * recovered panics there): the 500s nobody planned, apart from the ones a
- * mapped error asked for.
+ * Answer unmapped errors with an RFC 9457 problem. The body exposes only
+ * errorId; the stack stays in logs and http_unhandled_errors_total counts it.
  */
 @Catch()
 export class ProblemFallbackFilter implements ExceptionFilter {

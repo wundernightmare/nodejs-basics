@@ -1,15 +1,4 @@
-/**
- * The trigger side of retroactive sampling (@base/observability, retro/):
- * what the logger tells about an unsampled trace, and asks of it.
- *
- * The buffer lives in @base/observability, which depends on this package, so
- * the logger knows it only as this interface. setupTelemetry() binds the
- * buffer; without one nothing is bound and an unsampled trace is never
- * exported.
- *
- * The counterpart of TraceTrigger / BindTraceTrigger in golang-basics'
- * libs/httpx.
- */
+/** Dependency-inverted hook that lets warn/error logs export buffered unsampled traces. */
 import { isSpanContextValid, trace, TraceFlags } from "@opentelemetry/api";
 
 export interface TraceTrigger {

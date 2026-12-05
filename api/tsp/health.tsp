@@ -4,11 +4,7 @@ using TypeSpec.Http;
 
 namespace Tasks;
 
-/**
- * Body of GET /health — the public-side liveness of the API process.
- * Kubernetes probes target the admin listener (/healthz, /readyz on
- * ADMIN_PORT), not this route; it exists so a client can tell the API is up.
- */
+/** Public process status; Kubernetes probes use the admin listener instead. */
 model HealthStatus {
   /** Always "ok" — the process answered. */
   status: "ok";

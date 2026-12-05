@@ -17,12 +17,7 @@ export interface AmbientTransaction {
 /** Work to do once the transaction has committed (see afterCommit). */
 export type AfterCommitHook = () => void | Promise<void>;
 
-/**
- * The active DB transaction when inside a UnitOfWork. Read it through
- * `currentTransaction()`, not `getStore()`: the store travels with every
- * continuation scheduled inside the transaction — a timer, an un-awaited
- * promise — including ones that run after it ended.
- */
+/** Async storage outlives its transaction; access it only through currentTransaction(). */
 export const transactionStorage = new AsyncLocalStorage<AmbientTransaction>();
 
 /** Code that outlived its transaction asked for it. */

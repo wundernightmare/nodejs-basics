@@ -1,17 +1,4 @@
-/**
- * OutboxWriter — records an event for Kafka inside the caller's transaction.
- *
- *   await uow.runInTransaction(async () => {
- *     const task = await repo.create(...);
- *     await outbox.add({ topic: TASK_EVENTS_TOPIC, key: task.id, value: event });
- *   });
- *
- * The row commits or rolls back with the state change, so an event is never
- * lost (broker down) nor published for a write that did not happen (rollback).
- * OutboxRelay publishes it afterwards. The current trace context and request
- * id are stored with the row: the relay's `send` span — and the consumer's —
- * continue the request's trace.
- */
+/** Insert events with their trace context in the caller's transaction; publishing follows later. */
 import { Injectable } from "@nestjs/common";
 import { context, propagation } from "@opentelemetry/api";
 import type { PoolClient } from "pg";

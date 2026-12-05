@@ -1,9 +1,4 @@
-/**
- * Processes the jobs TaskEventsConsumer enqueues — the job-system half of the
- * demo, on BullMQ or pg-boss (@base/jobs JobsModule). "Processing" here just
- * logs (each run is counted by the queue: job_runs_total); a real worker would do the heavy/async work that
- * should not block the Kafka consumer (emails, webhooks, downstream calls).
- */
+/** Example processor; replace logging with work that should not block Kafka consumption. */
 import { Inject, Injectable, type OnApplicationBootstrap } from "@nestjs/common";
 
 import type { TaskCreatedEvent } from "@base/contracts";

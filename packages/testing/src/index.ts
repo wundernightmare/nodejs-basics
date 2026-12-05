@@ -1,16 +1,4 @@
-/**
- * @base/testing — the harness every vitest suite in the workspace uses.
- * Test-only: it is a devDependency of the packages, never imported by
- * runtime code.
- *
- * - `meta` / `testCase` / `severity`: Allure + TestOps identity (labels, ids, links)
- * - `integration` / `unique`: the integration-layer switch (skip locally, fail on CI)
- * - `captureLogs`: a real pino logger writing into memory
- * - `captureSpans`: the real tracing SDK with an in-memory exporter
- * - `metricValue`: read a sample out of Prometheus text
- * - `captureMetrics`: the real metrics SDK read through the Prometheus exporter
- * - `propertyRuns`: the fast-check budget of a property spec (FC_NUM_RUNS)
- */
+/** Shared test-only harness for metadata, integration services, telemetry, and properties. */
 export {
   contractPath,
   loadOpenAPI,

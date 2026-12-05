@@ -1,14 +1,4 @@
-/**
- * Real servers for the outbound HTTP suite (packages/resilient-client): the
- * counterpart of golang-basics' libs/resilient-http-client/integration stack.
- *
- *   Caddy     the edge — cleartext, TLS, TLS 1.3 only, a client certificate
- *             required, an expired certificate; routes that answer with a
- *             status, echo a body, serve a 4 MiB file, redirect;
- *   Redpanda  a real HTTP API behind it (its HTTP Proxy, under /panda): a
- *             long poll is a server that takes its time, a produced record is
- *             a write whose ground truth can be read back.
- */
+/** Run configurable Caddy TLS edges and a real Redpanda HTTP API for client suites. */
 import { createHash } from "node:crypto";
 
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";

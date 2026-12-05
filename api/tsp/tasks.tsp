@@ -18,11 +18,7 @@ enum TaskStatus {
   ARCHIVED,
 }
 
-// Free text the store can hold: PostgreSQL TEXT rejects a NUL byte, so every
-// text property states the pattern `^[^\u0000]*$` — a generated
-// schema-compliant request is always accepted (the lesson the Go sibling
-// learned from Schemathesis). Lengths are code points, as JSON Schema counts
-// them (the app counts the same way).
+// PostgreSQL TEXT rejects NUL; JSON Schema and the app count code points.
 
 /** A single to-do item. */
 model Task {
@@ -151,10 +147,7 @@ model IdempotencyKey {
   idempotencyKey?: string;
 }
 
-// Limits every operation shares (apps/api app.ts): a body over
-// HTTP_BODY_LIMIT_BYTES is a 413, a request whose budget
-// (HTTP_REQUEST_TIMEOUT_MS, or a shorter x-request-timeout-ms) runs out in a
-// dependency a 504.
+// Shared transport failures: oversized bodies return 413; expired budgets return 504.
 
 @route("/tasks")
 interface TasksOps {

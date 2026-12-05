@@ -38,17 +38,7 @@ export function createValkeyClient(
   }) as unknown as Valkey;
 }
 
-/**
- * Nest `FactoryProvider` for the shared Valkey client.
- *
- * Wires the full VALKEY_* env surface (TLS CA, timeouts, pool, reconnect,
- * retry) through `buildValkeyConfig` so every knob is driven by a single
- * registered env key — see valkey-config.builder.ts.
- * Local / dev defaults are preserved: plaintext `redis://localhost:6379`
- * with `maxRetriesPerRequest=3` + `lazyConnect` + `enableOfflineQueue=false`.
- * Commands issued inside a span get a CLIENT span of their own (valkey-tracing.ts)
- * and never outlive the request's deadline (valkey-deadline.ts).
- */
+/** Provide the configured client with tracing and request-deadline guards. */
 export const valkeyProvider: FactoryProvider<Valkey> = {
   provide: VALKEY_CLIENT,
   inject: [ConfigService],

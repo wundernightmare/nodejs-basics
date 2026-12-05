@@ -1,29 +1,7 @@
 /**
- * OpenTelemetry SDK bootstrap.
- *
- * MUST be the first import in main.ts so that instrumentation registers
- * before any application modules are loaded:
- *
- *   // apps/api/src/main.ts (very first line)
- *   import { setupTelemetry } from "@base/observability";
- *   export const telemetry = setupTelemetry({ ... });
- *
- * Returns the handle so OtelShutdownService can flush providers on exit.
- *
- * Wires:
- *  - Sentry (optional, no-op if SENTRY_DSN unset)
- *  - Prometheus metrics exporter (server is started by AdminServerService)
- *  - OTLP gRPC trace exporter (OTEL_EXPORTER_OTLP_ENDPOINT, default :4317)
- *  - Head sampling (trace-sampler.ts) and the retroactive buffer behind it
- *    (retro/retro-processor.ts): a warn or error line exports its unsampled trace
- *  - Debug traces: a request with the debug token is sampled and marked
- *    (debug-token-propagator.ts)
- *  - AsyncLocalStorage context manager (span context across awaits)
- *  - W3C trace + baggage propagators
- *  - Library instrumentations: caller-supplied — only ones that do not patch
- *    modules on load work in the Vite bundle (see apps/api/src/instrumentation.ts)
- *  - Default Node.js process metrics
- *  - Pyroscope continuous profiling (optional, gated on PYROSCOPE_SERVER_ADDRESS)
+ * Initialize telemetry before application modules and return its shutdown
+ * handle. Module-patching instrumentation is ineffective in the Vite bundle;
+ * use framework plugins, diagnostics_channel, or explicit spans.
  */
 import { hostname } from "node:os";
 
@@ -84,8 +62,6 @@ export interface SetupTelemetryOptions {
 export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHandle {
   const serviceName = options.serviceName ?? serviceIdentity.name;
   const serviceVersion = options.serviceVersion ?? serviceIdentity.version;
-
-  // ─── Sentry ────────────────────────────────────────────────────────────────
   // Initialise before OTel so Sentry captures startup errors too.
   // - skipOpenTelemetrySetup: we own the OTel SDK lifecycle below; Sentry
   //   must not register its own providers, propagators, or span processors.
@@ -98,8 +74,6 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
     skipOpenTelemetrySetup: true,
     tracesSampleRate: 0,
   });
-
-  // ─── Resource ──────────────────────────────────────────────────────────────
   // The pod (hostname) tells instances apart; the schema URL pins the
   // semantic-conventions version the attribute names follow.
   const resource = resourceFromAttributes(
@@ -111,8 +85,6 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
     },
     { schemaUrl: SEMCONV_SCHEMA_URL },
   );
-
-  // ─── Metrics (Prometheus) ──────────────────────────────────────────────────
   // preventServerStart: AdminServerService serves /metrics, not the exporter.
   // The exposition is the metrics contract shared with golang-basics: the
   // instrument names are the Prometheus names (the exporter appends nothing
@@ -139,8 +111,6 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
     })),
   });
   metrics.setGlobalMeterProvider(meterProvider);
-
-  // ─── Tracing (OTLP gRPC) ──────────────────────────────────────────────────
   const otlpEndpoint = process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? "http://localhost:4317";
 
   const traceExporter = new OTLPTraceExporter({ url: otlpEndpoint });
@@ -171,15 +141,11 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
     bindTraceTrigger(retro);
     registerRetroMetrics(metrics.getMeter("retro"), retro);
   }
-
-  // ─── Context manager ──────────────────────────────────────────────────────
   // Without one `context.active()` is always empty: every span becomes a root
   // and nothing propagates (NodeTracerProvider.register() would set it; the
   // BasicTracerProvider above does not). @fastify/otel parents its own spans
   // explicitly, so its request trees are whole even without one.
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
-
-  // ─── W3C propagation ──────────────────────────────────────────────────────
   propagation.setGlobalPropagator(
     new CompositePropagator({
       propagators: [
@@ -190,8 +156,6 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
       ],
     }),
   );
-
-  // ─── Library instrumentations (caller-supplied) ───────────────────────────
   if (options.instrumentations && options.instrumentations.length > 0) {
     registerInstrumentations({
       tracerProvider,
@@ -199,14 +163,10 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
       instrumentations: options.instrumentations,
     });
   }
-
-  // ─── Default Node.js process metrics ──────────────────────────────────────
   registerNodeMetrics(metrics.getMeter("nodejs"), {
     version: serviceVersion,
     revision: process.env["GIT_COMMIT"] ?? "unknown",
   });
-
-  // ─── Pyroscope continuous profiling ───────────────────────────────────────
   // Wall-clock CPU samples shipped to a Pyroscope server. No-op when
   // PYROSCOPE_SERVER_ADDRESS is unset. Init failure is swallowed — telemetry
   // must never break the application.

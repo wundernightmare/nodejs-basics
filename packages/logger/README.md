@@ -72,9 +72,9 @@ redact({ DATABASE_URL: "postgres://app:s3cret@h", ADMIN_TOKEN: "t", COOKIE_SECRE
 // → { DATABASE_URL: "postgres://app:xxxxx@h", ADMIN_TOKEN: "[redacted]", COOKIE_SECRET: "", PORT: 3000 }
 ```
 
-Keys matching `password|passwd|secret|token|api[_-]?key|private[_-]?key|credential`
-(case-insensitive) redact their whole subtree; empty strings stay empty; URL
-passwords become `xxxxx`; numbers, booleans, null and dates pass through.
+Secret-shaped keys redact their whole subtree; matching deliberately includes
+names such as `auth`, `cert`, `dsn`, and `cookie`. Empty strings stay empty, URL
+passwords become `xxxxx`, and primitive non-string values pass through.
 
 ## Tests
 

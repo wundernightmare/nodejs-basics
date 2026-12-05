@@ -1,102 +1,50 @@
-# tasks module — hexagonal example
+# Tasks module
 
-A worked example showing every layer pattern the template recommends.
-Copy this folder, rename, replace business logic. The pieces:
+Example domain split into `domain`, `application`, `infrastructure`, and `http`.
+Copy the structure and replace the business logic.
 
-```
-domain/
-  task.entity.ts             pure data, const enum for status, version field
-  task.errors.ts             DomainError subclasses (TaskNotFoundError, ...)
-  task.repository.port.ts    interface + Symbol DI token
+## Rules
 
-application/
-  task.use-case.ts           writes — IUnitOfWork sandwich, throws domain errors
-  task.query.service.ts      reads — bypass entities, go straight to PG_POOL
+- Domain contains data, errors, and repository ports without framework imports.
+- Application implements writes through `IUnitOfWork` and reads through query
+  services. It throws domain errors, never HTTP exceptions.
+- Infrastructure implements repository ports. HTTP depends on application
+  services, not infrastructure.
+- `tasks.module.ts` binds the repository port and configuration-derived values.
+  The schema belongs to `migrations/`, not the module.
 
-infrastructure/
-  sql-task.repository.ts     pg-based, withTx + db() helpers, optimistic lock
-                             (the table: migrations/0001_init.sql)
-
-http/
-  tasks.dto.ts               createZodDto from nestjs-zod
-  tasks.controller.ts        Idempotent on create, throws domain errors
-
-tasks.tokens.ts              DI tokens that aren't repository ports
-tasks.module.ts              wires everything (useClass + useFactory examples)
-```
-
-## Layer rules
-
-```
-http  →  application  →  domain  ↑  infrastructure
-                                 (implements ports defined in domain)
-```
-
-- **domain** has no NestJS, no HTTP, no DB imports. Pure data + behaviour.
-- **application** imports domain and ports. Throws domain errors, never HTTP.
-- **infrastructure** imports domain (to satisfy ports) but never application.
-- **http** imports application + DTOs. Never imports infrastructure directly.
-
-## Provider patterns shown
-
-| Pattern | Where | Why |
-|---|---|---|
-| `useClass` for port → impl | `tasks.module.ts` (TASK_REPOSITORY) | The use case knows the port; only the module decides which adapter |
-| `useFactory` for config-derived values | `tasks.module.ts` (TASK_LIST_PAGE_SIZE) | Compute once at boot from ConfigService; consumers inject the value |
-
-## Transaction sandwich
+Writes and their outbox events share one transaction. Atomicity alone does not
+prevent concurrent modification: the repository's `WHERE version = $expected`
+predicate detects concurrent updates and deletes as optimistic-lock conflicts.
 
 ```ts
-async update(id, expectedVersion, patch) {
-  return this.uow.runInTransaction(async () => {  // ← transactionStorage.run
-    const existing = await this.repo.findById(id); // ← repo's db() picks up tx
-    if (!existing) throw new TaskNotFoundError(id);
-    return this.repo.update(id, expectedVersion, patch); // same tx
-  });
-}
+return this.uow.runInTransaction(async () => {
+  const existing = await this.repo.findById(id);
+  if (!existing) throw new TaskNotFoundError(id);
+  return this.repo.update(id, expectedVersion, patch);
+});
 ```
-
-Both the existence check and the update happen inside one transaction, so a
-concurrent request cannot delete the row between them.
-
-The repository's `update` adds `WHERE version = $expected` so a concurrent
-update bumps the counter and our row count comes back zero — translated to
-`OptimisticLockConflictError` (HTTP 409).
 
 ## Try it
 
 ```sh
-just deps && just dev    # one terminal — boots :3000 + :9090
+just deps && just dev
 
-# Create — idempotent:
 curl -i -X POST http://localhost:3000/tasks \
   -H 'Idempotency-Key: 11111111-1111-1111-1111-111111111111' \
   -H 'Content-Type: application/json' \
   -d '{"title":"first","description":"hello"}'
 
-# List
 curl http://localhost:3000/tasks
 
-# Update (note expectedVersion comes from the prior response)
 curl -X PATCH http://localhost:3000/tasks/<id> \
   -H 'Content-Type: application/json' \
   -d '{"title":"renamed","expectedVersion":0}'
 
-# Archive
 curl -X POST http://localhost:3000/tasks/<id>/archive \
   -H 'Content-Type: application/json' \
   -d '{"expectedVersion":1}'
 ```
 
-Replay the create with the same Idempotency-Key — you get the cached response
-plus `X-Idempotent-Replayed: true`.
-
-Send a stale `expectedVersion` — you get `409 Conflict` as
-`application/problem+json` with the OptimisticLockConflictError detail.
-
-## What to delete when you adapt this
-
-- The `tasks` table in `migrations/0001_init.sql` — or keep it and add yours after it.
-- The `queryFindById` shortcut at the bottom of `tasks.controller.ts` —
-  push that into TaskQueryService as a real `findById` method.
-- The whole module — start over with your domain.
+Repeating a create with the same key replays its response and sets
+`X-Idempotent-Replayed: true`. A stale version returns a 409 problem.

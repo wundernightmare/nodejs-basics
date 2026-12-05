@@ -1,28 +1,6 @@
 /**
- * Chaos for integration suites: a dependency reached through Toxiproxy, so a
- * test can take it down, slow it, cut or freeze its connections — and put it
- * back. The counterpart of `containers.Proxied` in golang-basics' testx.
- *
- *   const infra = integration("postgres", "toxiproxy");
- *   const db = await proxied("postgres");          // db.url instead of DATABASE_URL
- *   await db.down();                               // connections refused
- *   await db.latency(500);                         // every byte back is 500 ms late
- *   await db.toxic("reset_peer", { timeout: 0 });  // any Toxiproxy toxic
- *   await db.reset();                              // in afterEach: healthy again
- *
- *   const api = await proxiedPort("billing", port); // a server this test listens on
- *
- * Kafka cannot be proxied — its clients dial the addresses the broker
- * advertises — so it is frozen instead:
- *
- *   const resume = await pause("kafka");           // accepts, never answers
- *   await resume();                                // in afterEach
- *
- * The Toxiproxy container and its address come from the integration project's
- * global setup (containers.global-setup.ts) as TOXIPROXY_URL / TOXIPROXY_PORTS;
- * this file only speaks its HTTP API, so the harness itself pulls no Docker
- * client into a test process. A code path written for a failing dependency
- * gets a test here before it is trusted.
+ * Control Toxiproxy through its HTTP API and restore it after each test.
+ * Kafka uses container pause because clients dial advertised broker addresses.
  */
 import type { Service } from "./services.js";
 

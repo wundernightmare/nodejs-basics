@@ -1,14 +1,7 @@
 /**
- * OpenTelemetry SDK bootstrap.
- *
- * MUST be the first import in main.ts so the providers exist before any
- * application code runs. The app ships as one Vite bundle whose imports are
- * all loaded before this file's body runs, so instrumentations that
- * monkey-patch a module on load (@opentelemetry/instrumentation-pg,
- * -nestjs-core, -aws-sdk, …) never fire here. What works:
- *  - plugins registered on the framework (@fastify/otel below),
- *  - diagnostics_channel subscribers (UndiciInstrumentation: outbound HTTP),
- *  - explicit spans in the @base/* packages (Postgres, Valkey, Kafka, BullMQ).
+ * Initialize telemetry first. In the Vite bundle, module-patching
+ * instrumentations load too late; use framework plugins, diagnostics_channel,
+ * and explicit package spans instead.
  */
 // Must stay the first import: the service name default and the configuration.
 import "./boot.js";

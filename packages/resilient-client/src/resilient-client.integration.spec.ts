@@ -22,19 +22,7 @@ import {
 import { OutboundError } from "./resilient-client.errors.js";
 import { ResilientClient, type ResilientClientConfig } from "./resilient-client.js";
 
-/**
- * ResilientClient in front of real servers: Caddy as the edge (cleartext,
- * TLS, TLS 1.3 only, a client certificate required, an expired certificate),
- * Redpanda's HTTP API behind it, PostgreSQL at an HTTP address — and
- * Toxiproxy in between for the chaos part.
- *
- * The scenarios are golang-basics' libs/resilient-http-client/integration.
- * This client has two wires where the Go suite has five: HTTP/1.1 in
- * cleartext, and over TLS whatever ALPN agrees on — HTTP/2 with this edge.
- * (No h2c, no HTTP/3; a bulkhead does not exist here.) Where the Node client
- * behaves differently on the same scenario, the test says so and pins what
- * it does.
- */
+/** Verify real TLS and HTTP behavior; this client supports neither h2c nor HTTP/3. */
 const infra = integration("postgres", "toxiproxy");
 
 interface Seen {
@@ -170,8 +158,6 @@ describe.skipIf(infra.skip)(
     afterEach(async () => {
       await Promise.all(open.splice(0).map((made) => made.close().catch(() => {})));
     });
-
-    // ─── The protocol, on a healthy network ────────────────────────────────────
 
     describe.each(wires)("protocol — $wire", ({ base, proto, tls, multiplexed }) => {
       it("the server sees the protocol, and the connection is kept between requests", async () => {
@@ -328,8 +314,6 @@ describe.skipIf(infra.skip)(
       });
     });
 
-    // ─── TLS: real handshakes against the edge ─────────────────────────────────
-
     describe("TLS", () => {
       it.each([
         {
@@ -441,8 +425,6 @@ describe.skipIf(infra.skip)(
       });
     });
 
-    // ─── Peers that are not a well-behaved HTTP server ─────────────────────────
-
     describe("peers", () => {
       it.each(["http", "https"])(
         "PostgreSQL behind an %s:// URL: a connection error at once, then the breaker",
@@ -467,8 +449,6 @@ describe.skipIf(infra.skip)(
         },
       );
     });
-
-    // ─── The network: Toxiproxy between the client and the real servers ────────
 
     describe("chaos", () => {
       let viaTls: Proxy;

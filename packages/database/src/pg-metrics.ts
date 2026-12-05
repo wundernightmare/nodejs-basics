@@ -1,19 +1,6 @@
 /**
- * Client-side Postgres metrics — the names golang-basics' libs/pgx exports.
- * What only the client sees: its pool, and how long its own queries take by
- * operation. Server-side state (connections per database, locks, replication)
- * is postgres_exporter's job, not this process's.
- *
- *   db_pool_connections{pool,state=idle|in_use}   connections in the pool
- *   db_pool_max_connections{pool}                 the pool's bound
- *   db_pool_pending_acquires{pool}                callers waiting for a connection
- *   db_query_duration_seconds{pool,operation}     every statement, traced or not
- *   db_query_errors_total{pool,operation}         statements that failed
- *
- * `operation` is the name the caller gave with `withDbOperation("tasks.create",
- * fn)` (a constant per call site), else the statement's keyword from a fixed
- * list (`select`, `insert`, … `other`) — never query text. Inside a
- * transaction BEGIN and COMMIT count under the same operation.
+ * Export client-side pool and query metrics. Operation labels come from
+ * withDbOperation or a fixed statement-keyword set, never arbitrary SQL.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 

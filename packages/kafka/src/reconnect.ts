@@ -8,18 +8,8 @@ const BASE_MS = 1_000;
 const MAX_MS = 30_000;
 
 /**
- * The `kafkaJS` block of every client this package creates: our logger, and
- * a connect() that makes ONE attempt. Since kafka-javascript 1.11 the compat
- * connect() retries transient failures by itself (`retry.retries`, default
- * 5, backoff 300 ms → 30 s): against a dead broker it rejects after ~80 s
- * instead of one attempt, so Reconnect's first warning and its own backoff
- * would start that late, and the hidden retry loop would outlive shutdown.
- * Reconnect owns the retrying; `retries: 0` keeps it that way.
- *
- * The same `retry.retries` also feeds the producer's librdkafka `retries`
- * (message re-sends) — buildProducerConfig sets that back. `kafkaJS.brokers`
- * is typed as required, but the flat librdkafka config already carries
- * `metadata.broker.list`; the cast covers that.
+ * Disable kafka-javascript 1.11+ internal connect retries so Reconnect owns
+ * backoff and shutdown. buildProducerConfig restores delivery retries separately.
  */
 export function kafkaJsConfig(): KafkaJS.KafkaConfig {
   return { logger: kafkaLogger, retry: { retries: 0 } } as KafkaJS.KafkaConfig;

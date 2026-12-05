@@ -1,15 +1,4 @@
-/**
- * Job metrics, the same for every JobQueue backend (BullMQ, pg-boss) —
- * measured around the handler, not from a backend's events, so both count
- * alike and every attempt is seen:
- *
- *   job_runs_total{queue,result}    one per attempt: completed, retried (failed,
- *                                   another attempt follows), failed (final)
- *   job_duration_seconds{queue}     run time of every attempt, not the queue wait
- *
- * How many jobs wait is the backend's number (BullMQ's keys in Valkey,
- * pgboss.job in Postgres) — read it there, not from every worker.
- */
+/** Measure every handler attempt consistently across backends; queue depth remains backend-owned. */
 import { type Counter, type Histogram, metrics } from "@opentelemetry/api";
 
 /** Seconds: the shared latency buckets + 30, 60 (a job may run up to its 30 s lock). */

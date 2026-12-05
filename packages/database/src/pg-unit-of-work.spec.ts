@@ -6,11 +6,7 @@ import { testCase } from "@base/testing";
 import { AfterCommitError, PgUnitOfWork, TxOptionsError } from "./pg-unit-of-work.service.js";
 import { afterCommit, currentTransaction } from "./transaction.storage.js";
 
-/**
- * The control flow of the unit of work against a pool that only records what
- * it was sent: which statements frame the callback, when hooks run, what is
- * retried. What Postgres does with those statements is the integration suite.
- */
+/** Verify transaction control flow independently of server behavior. */
 function fakePool(failOn: Array<{ sql: RegExp; code: string; times: number }> = []): {
   pool: Pool;
   sent: string[];

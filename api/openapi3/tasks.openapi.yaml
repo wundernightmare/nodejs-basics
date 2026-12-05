@@ -2,16 +2,7 @@ openapi: 3.0.0
 info:
   title: Tasks
   version: 1.0.0
-  description: |-
-    Tasks — the HTTP contract of apps/api.
-
-    This file tree is the source of truth: the OpenAPI document (api/openapi3),
-    the TypeScript types (packages/contracts) and the response validation in the
-    tests are generated from it. Change the contract here, run `just contracts`,
-    and the compiler tells you which handler no longer fits.
-
-    Errors are RFC 9457 problem details (application/problem+json); every error
-    response is a `Problem`.
+  description: HTTP contract source; every error response is an RFC 9457 Problem.
 tags: []
 paths:
   /health:
@@ -332,10 +323,7 @@ components:
           description: Time of the answer, RFC 3339 UTC.
       additionalProperties:
         not: {}
-      description: |-
-        Body of GET /health — the public-side liveness of the API process.
-        Kubernetes probes target the admin listener (/healthz, /readyz on
-        ADMIN_PORT), not this route; it exists so a client can tell the API is up.
+      description: Public process status; Kubernetes probes use the admin listener instead.
     Problem:
       type: object
       required:

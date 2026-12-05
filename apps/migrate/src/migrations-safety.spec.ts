@@ -1,12 +1,4 @@
-/**
- * Migration safety gate: a review-time lint over migrations/*.sql.
- *
- * A migration runs while the previous release still serves traffic, so DDL
- * that breaks the old code or locks a busy table for the length of a build is
- * flagged. A file that has been read and judged safe opts out with a line
- * `-- migration-safety: reviewed` — coarse on purpose: a reviewer who sees it
- * on a PR knows to read the SQL.
- */
+/** Reject DDL unsafe during rolling deployment unless explicitly reviewed. */
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";

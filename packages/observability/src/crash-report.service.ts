@@ -1,27 +1,6 @@
 /**
- * CrashReportService
- *
- * Registers a process-level `uncaughtException` + `unhandledRejection` handler that:
- *   1. Writes a Node.js diagnostic report (JSON) via `process.report.writeReport()`
- *   2. Writes a V8 heap snapshot via `v8.writeHeapSnapshot()`
- *   3. Uploads both files to S3 asynchronously (best-effort, 10 s timeout)
- *   4. Calls `process.exit(1)`
- *
- * Both writes are synchronous so they complete even if the event loop is
- * corrupted. The S3 upload is async with a hard deadline — if it does not
- * finish in time the process exits anyway.
- *
- * The service also exposes `writeDiagnosticReport(trigger)` for live / manual
- * diagnostics (e.g. via `POST /debug/report` on the admin server).
- *
- * Environment variables:
- *   HEAP_SNAPSHOT_S3_BUCKET   Target S3 bucket (shared with HeapSnapshotService).
- *                             If absent, files are written to /tmp only.
- *   CRASH_REPORT_S3_PREFIX    Key prefix inside the bucket. Default:
- *                             "crash-reports".
- *
- * S3 key pattern:
- *   <PREFIX>/<SERVICE>/<HOSTNAME>/<DATE>/crash-<ts>.<ext>
+ * On fatal errors, synchronously write diagnostics and heap snapshots, attempt
+ * a bounded S3 upload, then exit. Manual capture does not exit.
  */
 import { createReadStream, unlink, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";

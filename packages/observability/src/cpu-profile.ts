@@ -1,13 +1,4 @@
-/**
- * CPU profile of the running process for `durationMs`, through the V8
- * inspector of this very process (node:inspector — no debugger port is
- * opened). The result is a `.cpuprofile` JSON: open it in Chrome DevTools
- * (Performance → Load profile) or speedscope. The counterpart of Go's
- * /debug/pprof/profile; POST /debug/cpu-profile on the admin listener.
- *
- * Sampling costs a few percent of CPU while it runs and nothing otherwise.
- * One profile at a time per process: the inspector has one profiler.
- */
+/** Capture one in-process V8 CPU profile at a time without opening a debugger port. */
 import { Session } from "node:inspector/promises";
 import { setTimeout as delay } from "node:timers/promises";
 

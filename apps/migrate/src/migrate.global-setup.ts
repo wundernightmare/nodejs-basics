@@ -1,10 +1,4 @@
-/**
- * vitest globalSetup of the integration project: bring the test database to
- * the current schema before any suite runs — the same runner and the same
- * files the image applies, so a suite never tests a schema production does
- * not have. No DATABASE_URL (a laptop without `just deps`) → nothing to do;
- * the suites skip themselves.
- */
+/** Apply production migrations before integration suites; no DATABASE_URL means no setup. */
 import { fileURLToPath } from "node:url";
 
 import pg from "pg";

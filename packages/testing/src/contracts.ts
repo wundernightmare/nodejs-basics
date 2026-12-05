@@ -6,20 +6,9 @@ import addFormats from "ajv-formats";
 import { parse } from "yaml";
 
 /**
- * Validate HTTP exchanges against an OpenAPI 3.0 document — the way a route
- * test proves it honours the contract (api/tsp), not just its own
- * expectations. The Node analogue of the Go sibling's testx/contracts.go.
- *
- *   const contract = loadOpenAPI("openapi3/tasks.openapi.yaml");
- *   const res = await app.inject({ method: "GET", url: "/tasks/abc" });
- *   contract.validate("GET", "/tasks/abc", res.statusCode, res.payload, res.headers);
- *
- * `validate` throws with the reason when the exchange is not in the contract:
- * the method + path do not match an operation (`/tasks/{id}` matches
- * `/tasks/abc`), the status is not declared for it, the content type is not
- * one the response declares, a declared required header is missing, or the
- * body does not conform to the response schema (ajv; OpenAPI 3.0 `nullable`
- * is translated to a null union, the OpenAPI-only keywords are tolerated).
+ * Validate operation, status, media type, required headers, and response body
+ * against OpenAPI 3.0. Path templates match concrete URLs; nullable becomes a
+ * null union. Schemas compile lazily per operation and response type.
  */
 export interface OpenAPIContract {
   /** The parsed document. */

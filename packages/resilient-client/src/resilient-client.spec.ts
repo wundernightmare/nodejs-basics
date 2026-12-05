@@ -7,8 +7,6 @@ import { OutboundError } from "./resilient-client.errors.js";
 import { ResilientClient } from "./resilient-client.js";
 import type { ResilientClientConfig } from "./resilient-client.js";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 const BASE = "http://rc-test.local";
 
 function makeClient(pool: MockPool, overrides: ResilientClientConfig = {}): ResilientClient {
@@ -29,8 +27,6 @@ function makePool(): { agent: MockAgent; pool: MockPool } {
   return { agent, pool };
 }
 
-// ─── Suite ────────────────────────────────────────────────────────────────────
-
 describe("ResilientClient", () => {
   let agent: MockAgent;
   let pool: MockPool;
@@ -44,8 +40,6 @@ describe("ResilientClient", () => {
   afterEach(async () => {
     await agent.close();
   });
-
-  // ── Happy path ────────────────────────────────────────────────────────────
 
   it("returns a 200 response", async () => {
     pool
@@ -65,8 +59,6 @@ describe("ResilientClient", () => {
     const res = await client.request({ path: "/items", method: "POST" });
     expect(res.statusCode).toBe(201);
   });
-
-  // ── Retry logic ───────────────────────────────────────────────────────────
 
   it("retries on 429 and succeeds on the next attempt", async () => {
     pool.intercept({ path: "/api", method: "GET" }).reply(429, "slow down");
@@ -102,8 +94,6 @@ describe("ResilientClient", () => {
     expect(specialClient.retries).toBe(0);
   });
 
-  // ── Client errors (4xx) ───────────────────────────────────────────────────
-
   it("throws clientError for 400", async () => {
     pool.intercept({ path: "/bad", method: "POST" }).reply(400, "bad request");
 
@@ -131,8 +121,6 @@ describe("ResilientClient", () => {
     });
   });
 
-  // ── Circuit breaker ───────────────────────────────────────────────────────
-
   it("opens the circuit after failures and throws circuitOpen", async () => {
     // volumeThreshold:1, so after one failure the breaker opens
     pool.intercept({ path: "/api", method: "GET" }).reply(503, "err").times(3);
@@ -150,8 +138,6 @@ describe("ResilientClient", () => {
       (e: unknown) => e instanceof OutboundError && e.errorType === "circuit_open",
     );
   });
-
-  // ── Fallback ──────────────────────────────────────────────────────────────
 
   it("invokes fallback when circuit is open", async () => {
     const syntheticResponse = {
@@ -194,8 +180,6 @@ describe("ResilientClient", () => {
       clientWithFallback.request({ path: "/api", method: "GET" }),
     ).rejects.toBeInstanceOf(OutboundError);
   });
-
-  // ── Cache ─────────────────────────────────────────────────────────────────
 
   it("caches GET responses and serves from cache on second call", async () => {
     const cache = new MemoryCache();
@@ -260,8 +244,6 @@ describe("ResilientClient", () => {
     expect(await (res.body as unknown as CachedBodyReadable).json()).toEqual({ v: 2 });
   });
 
-  // ── Coalescing ────────────────────────────────────────────────────────────
-
   it("coalesces concurrent identical GET requests into one upstream call", async () => {
     const coalesceClient = makeClient(pool, { coalesce: true });
 
@@ -282,8 +264,6 @@ describe("ResilientClient", () => {
     expect(r2.statusCode).toBe(200);
     expect(r3.statusCode).toBe(200);
   });
-
-  // ── Header injection ──────────────────────────────────────────────────────
 
   it("adds Connection: close when shortLived=true", async () => {
     const captureAgent = new MockAgent();
@@ -340,8 +320,6 @@ describe("ResilientClient", () => {
     await reqIdAgent.close();
   });
 
-  // ── Network-error retry ───────────────────────────────────────────────────
-
   it("retries on ECONNRESET and succeeds on the next attempt", async () => {
     const connErr = Object.assign(new Error("ECONNRESET"), { code: "ECONNRESET" });
     let attempts = 0;
@@ -388,8 +366,6 @@ describe("ResilientClient", () => {
     );
   });
 
-  // ── breakerState getter ───────────────────────────────────────────────────
-
   it("reports closed as initial state", () => {
     expect(client.breakerState).toBe("closed");
   });
@@ -411,8 +387,6 @@ describe("ResilientClient", () => {
     );
   });
 
-  // ── adaptiveLimit getter ──────────────────────────────────────────────────
-
   it("returns undefined when adaptive concurrency is disabled", () => {
     expect(client.adaptiveLimit).toBeUndefined();
   });
@@ -423,8 +397,6 @@ describe("ResilientClient", () => {
     });
     expect(ac.adaptiveLimit).toBe(5);
   });
-
-  // ── Stale-while-revalidate ────────────────────────────────────────────────
 
   it("serves stale response immediately then refreshes in background", async () => {
     const cache = new MemoryCache();
@@ -458,8 +430,6 @@ describe("ResilientClient", () => {
     const fresh = await cachedClient.request({ path: "/data", method: "GET" });
     expect(await (fresh.body as unknown as CachedBodyReadable).json()).toEqual({ v: 2 });
   });
-
-  // ── Header normalization branches ─────────────────────────────────────────
 
   it("normalizes flat-array headers when shortLived merges them", async () => {
     const arrAgent = new MockAgent();
@@ -527,8 +497,6 @@ describe("ResilientClient", () => {
     );
   });
 
-  // ── Cache error handling ──────────────────────────────────────────────────
-
   it("handles cache adapter read error gracefully and fetches fresh", async () => {
     const brokenCache = {
       get: vi.fn().mockRejectedValue(new Error("cache unavailable")),
@@ -546,8 +514,6 @@ describe("ResilientClient", () => {
     const res = await cachedClient.request({ path: "/data", method: "GET" });
     expect(res.statusCode).toBe(200);
   });
-
-  // ── passthrough4xx ─────────────────────────────────────────────────────
 
   it("returns 4xx response body when passthrough4xx=true", async () => {
     const pt4 = makeClient(pool, { passthrough4xx: true });
@@ -576,8 +542,6 @@ describe("ResilientClient", () => {
       (e: unknown) => e instanceof OutboundError && e.errorType === "retries_exhausted",
     );
   });
-
-  // ── Adaptive concurrency ─────────────────────────────────────────────
 
   it("adaptive limiter increases limit on low-latency success", async () => {
     const adaptiveClient = makeClient(pool, {
@@ -609,8 +573,6 @@ describe("ResilientClient", () => {
     expect(adaptiveClient.adaptiveLimit).toBeLessThan(10);
   });
 
-  // ── Retry with dispatch errors ────────────────────────────────────────
-
   it("exhausts all retry attempts on persistent ECONNREFUSED", async () => {
     const connErr = Object.assign(new Error("ECONNREFUSED"), { code: "ECONNREFUSED" });
     const dispatcher = {
@@ -631,8 +593,6 @@ describe("ResilientClient", () => {
     expect(dispatcher.request).toHaveBeenCalledTimes(3);
   });
 
-  // ── Fallback error handling ───────────────────────────────────────────
-
   it("re-throws original error when fallback itself throws", async () => {
     const fallback = vi.fn().mockRejectedValue(new Error("fallback crashed"));
     const fb = makeClient(pool, { fallback });
@@ -640,8 +600,6 @@ describe("ResilientClient", () => {
 
     await expect(fb.request({ path: "/api", method: "GET" })).rejects.toBeInstanceOf(OutboundError);
   });
-
-  // ── getRequestId not set ──────────────────────────────────────────────
 
   it("does not add x-request-id when getRequestId returns undefined", async () => {
     const c = makeClient(pool, {
@@ -651,8 +609,6 @@ describe("ResilientClient", () => {
     const res = await c.request({ path: "/q", method: "GET" });
     expect(res.statusCode).toBe(200);
   });
-
-  // ── close() ───────────────────────────────────────────────────────────────
 
   it("close() resolves without error", async () => {
     const localAgent = new MockAgent();

@@ -7,56 +7,18 @@ import type { Attributes, Counter, Meter, ObservableResult } from "@opentelemetr
 import { jitter } from "./cache-aside.js";
 
 /**
- * A two-level read cache for values read far more often than they change: a
- * bounded L1 inside the process in front of a shared L2 (Valkey, through
- * {@link TierRemote}), in front of the source of truth (a loader). The
- * counterpart of golang-basics' libs/tiercache, with the same read rules.
+ * Bounded in-process L1 before a shared L2 and loader. Values are read-only.
+ * Entries younger than softTtlMs use L1; older entries refresh in the
+ * background until hardTtlMs. Equal TTLs disable stale-while-revalidate.
+ * Source failures may extend service by staleIfErrorMs.
  *
- *   const creds = new TierCache<Credential>(
- *     { name: "credentials:v1", softTtlMs: 30_000, hardTtlMs: 300_000 },
- *     (key, signal) => repo.findByKeyHash(key, signal),   // undefined: not found
- *     new ValkeyRemote(valkey),
- *     { logger },
- *   );
- *   const credential = await creds.get(keyOf(apiKey));
- *   // after the UPDATE / DELETE has committed:
- *   await afterCommit(() => creds.invalidate(keyOf(apiKey)));
- *   // on shutdown:
- *   await creds.close();
+ * L2 failures fall back to the loader within bounded waits. Invalidation uses
+ * L2 tombstones and at-most-once Pub/Sub; resubscription clears L1. Reads
+ * started after invalidation cannot join an older lookup.
  *
- * Reading — both levels hold the value with two deadlines:
- *
- *   age < soft             served from L1                     (no I/O)
- *   soft ≤ age < hard      served from L1, refreshed behind   (stale-while-revalidate)
- *   hard ≤ age             ignored: L2, then the loader       (one lookup per key)
- *     … and the source fails   served for staleIfErrorMs more (off by default)
- *
- * soft == hard (the default) is plain cache-aside.
- *
- * Running without L2 — L1 is the always-on level. No remote, an unreachable
- * or a slow one never fails a read: every L2 call has its own deadline, a
- * breaker skips L2 after consecutive failures, and the loader answers instead.
- * What is lost is sharing between processes and invalidation, bounded by the
- * TTL.
- *
- * Invalidation — `invalidate()` drops the key from this process's L1,
- * tombstones it in L2 (which refuses the fills of readers that loaded the old
- * row) and publishes it, so every other process drops it from its L1. Pub/Sub
- * is at most once: each time the subscription is re-established L1 is emptied.
- * A lookup in flight when the key is invalidated still answers the callers it
- * already has, and nobody else: a read that follows `invalidate()` starts anew.
- *
- * Clocks — the deadlines are wall-clock instants, and an L2 entry is read by
- * processes other than the one that wrote it. A hard deadline further away
- * than this process could have set (hardTtlMs and its jitter, a tenth) came
- * from a clock that runs ahead, or from this one before it was stepped back:
- * such an entry is a miss in both levels, and the load replaces it. A clock
- * that runs behind only makes an entry expire sooner.
- *
- * Memory — L1 is bounded by `maxBytes` of encoded entries and evicts the
- * oldest first; nothing is evicted for age (an expired entry is ignored on
- * read and is what stale-if-error falls back to). Values are kept decoded and
- * handed to every reader as the same object: treat them as read-only.
+ * Implausible future deadlines from another process are treated as misses.
+ * L1 evicts oldest entries by encoded size, not age; expired entries remain
+ * available only for stale-if-error fallback. Call close() on shutdown.
  */
 export interface TierCacheConfig {
   /**

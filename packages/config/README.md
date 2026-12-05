@@ -34,6 +34,5 @@ configSnapshot();
 //   sources: { PORT: "env",  DATABASE_URL: "default",                ADMIN_TOKEN: "unset" } }
 ```
 
-Values are **raw** — pass it to `ObservabilityModule.forRoot({ configSnapshot })`
-and the admin server serves it on `GET /admin/config` through `redact()`
-(`@base/logger`), which masks secret-looking keys and URL passwords.
+Registry-marked secrets are fingerprinted; other values remain raw. The admin
+server additionally applies `redact()` for secret-shaped keys and URL passwords.

@@ -1,11 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-/**
- * Carries the x-request-id value for the current async request context.
- *
- * Set by an onRequest hook; consumed downstream (e.g. ResilientClient) to
- * forward the header on every outbound call made during the same request.
- */
+/** Carry request correlation and debug switches through async continuations. */
 export const requestIdStorage = new AsyncLocalStorage<string>();
 
 /**

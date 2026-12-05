@@ -1,34 +1,7 @@
 /**
- * Per-tenant DB rate limiter.
- *
- * A single runaway tenant (a bad dashboard query, a malformed filter, a
- * bulk delete iterated per-row) can saturate the shared Postgres pool
- * and starve everyone else — the pool slots fill up, healthy tenants
- * queue on `acquire`, and tail latency spikes for the whole cluster.
- *
- * This rate limiter sits above the pool and gates query concurrency per
- * tenantId via a per-tenant Bottleneck. When a tenant reaches its cap
- * further calls queue inside the limiter — slots are released in FIFO
- * order as outstanding queries resolve. No pool slot is consumed while
- * a query is waiting on the limiter, so a noisy tenant cannot push its
- * quota onto the shared pool.
- *
- * Scope intentionally narrow:
- *   - Only tenantId-scoped calls go through. Global / non-tenant paths
- *     (auth, admin, infra) bypass entirely — there is no global limiter
- *     here because the pool's own `max` is the global cap.
- *   - The limiter is in-process. A multi-pod deployment therefore caps
- *     per-tenant concurrency at `maxConcurrent × replicas`. For the CP's
- *     tenant-to-pod fan-out this is fine; when we need cluster-wide caps
- *     we'll graduate to Bottleneck's Redis clustering (datastore:"ioredis").
- *
- * Env surface (consumed by buildDbRateLimiter):
- *   DATABASE_RATE_LIMITER_ENABLED        "false" by default
- *   DATABASE_RATE_LIMITER_MAX_CONCURRENT  queries in flight per tenantId (default 10)
- *   DATABASE_RATE_LIMITER_MIN_TIME_MS     min gap between jobs (default 0 — no spacing)
- *   DATABASE_RATE_LIMITER_HIGHWATER       when set, excess jobs are REJECTED
- *                                         instead of queued (strategy=OVERFLOW).
- *                                         Unset = unbounded queue.
+ * Limit per-tenant concurrency before acquiring a pool connection. Non-tenant
+ * work bypasses the limiter. Limits are process-local, so cluster capacity
+ * scales with replica count. Optional highWater rejects excess queued work.
  */
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";

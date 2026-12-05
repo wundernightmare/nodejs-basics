@@ -1,21 +1,7 @@
 /**
- * CLIENT spans for Postgres queries — the pgx `otelpgx` tracer of the Go
- * sibling. Explicit wrapping instead of @opentelemetry/instrumentation-pg:
- * that one monkey-patches `pg` when it is first loaded, and in the Vite
- * bundle `pg` is already imported before instrumentation.ts runs, so it
- * would never fire.
- *
- * - every client of the pool is wrapped on its `connect` event, so a
- *   transaction's BEGIN / statements / COMMIT each get a span;
- * - `pool.query` is re-implemented as connect → client.query → release, so it
- *   gets one span (not a second one from pg-pool's internal client.query) and
- *   the span's parent is the caller's context even when the pool hands over a
- *   client released by another request.
- *
- * Only queries with an active parent span are traced: readiness probes and
- * pool metrics would otherwise open a root trace every few seconds.
- * Attribute names follow the OTel database semantic conventions; the query
- * text is the parameterised statement (values are never recorded).
+ * Trace statements with active parents by wrapping pool clients explicitly.
+ * pool.query is reimplemented to avoid duplicate spans and preserve caller
+ * context. Record parameterized SQL but never bound values.
  */
 import {
   type Attributes,

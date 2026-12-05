@@ -1,19 +1,4 @@
-/**
- * Spawn-mode fixtures for the e2e harness (E2E_SPAWN=1).
- *
- * By default the suite targets an already-running stack (`just stack-up`:
- * the production images against docker/deps.yml) and only waits for it. With
- * E2E_SPAWN=1 the harness instead launches the *built* api and worker as
- * child processes of the test run — what the coverage layer needs: with
- * NODE_V8_COVERAGE in the environment the processes write their counters on
- * exit, and `scripts/cover.mjs e2e` remaps them to src/**. The backing
- * services still come from docker/deps.yml (`just deps`), reached on
- * localhost. Same idea as the Go sibling's e2e/fixtures/services.ts.
- *
- * Ports match helpers/env.ts defaults: api :3000, api admin :9091, worker
- * admin :9093 (the host ports docker/stack.yml publishes), so the specs need
- * no change between the two modes.
- */
+/** E2E_SPAWN=1 runs built apps as children so V8 coverage flushes on shutdown. */
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";

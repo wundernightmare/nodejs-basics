@@ -1,20 +1,6 @@
 /**
- * TaskUseCase — write-side application service.
- *
- * Demonstrates the canonical "transaction sandwich":
- *
- *   1. Cheap pre-flight work OUTSIDE the transaction (e.g. ID generation).
- *   2. Reads + writes INSIDE one transaction via IUnitOfWork.runInTransaction,
- *      on the same PoolClient. The read takes no lock: what makes "check, then
- *      write" safe against a concurrent request is the UPDATE's
- *      `WHERE version = $expected` (optimistic lock → 409), not the transaction.
- *   3. Events that must not be lost go into the outbox INSIDE the
- *      transaction (@base/outbox); only best-effort side effects (a cache
- *      warm-up, a metric) run after it commits.
- *
- * The use case throws domain errors (TaskNotFoundError, TaskAlreadyArchivedError,
- * OptimisticLockConflictError). The global DomainExceptionFilter maps them to
- * HTTP via apps/api/src/app.ts ERROR_MAP.
+ * Write-side use cases. Optimistic version checks prevent concurrent updates;
+ * durable events share the task transaction through the outbox.
  */
 import { Inject, Injectable } from "@nestjs/common";
 

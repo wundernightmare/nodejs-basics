@@ -23,17 +23,7 @@ import {
 
 import { traceSampler } from "./trace-sampler.js";
 
-/**
- * Tail sampling, end to end: the SDK the services run (the same sampler, the
- * same OTLP/gRPC exporter) → a real collector with the configuration this
- * repository ships → a real Jaeger. Each policy of
- * docker/otel-collector/config.yaml is asserted on what Jaeger stored.
- *
- * Absence is proven without sleeping: a sentinel trace that must be kept is
- * sent last; once it is stored, the decision for everything before it is in.
- *
- * The counterpart of golang-basics' libs/otelx/integration.
- */
+/** Verify each shipped collector policy against Jaeger; a final sentinel proves absence. */
 const runtime = await containerRuntimeAvailable();
 
 /** A service exporting to `collector`, sampling at the head like a real one. */

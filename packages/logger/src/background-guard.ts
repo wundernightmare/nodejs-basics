@@ -1,21 +1,6 @@
 /**
- * guardBackground — the wrapper for work nobody awaits: a relay loop, a
- * reconnect loop, a timer callback. Such a task handles its expected failures
- * itself (log, back off, try again); what escapes it is a bug, and without a
- * wrapper a bug there is either an unhandled rejection that kills the process
- * mid-request or, worse, a loop that silently never runs again.
- *
- * A throw (or rejection) that reaches the guard is:
- *   1. counted — `background_panics_total{task}`;
- *   2. logged at error with the stack (`event.action: background.panic`),
- *      whatever the log level;
- *   3. turned into an orderly stop: by default the process sends itself
- *      SIGTERM with exit code 1, so the usual shutdown runs (readiness off,
- *      in-flight work drained, connections closed) and the orchestrator
- *      restarts a process whose state can no longer be trusted.
- *
- * The returned function never throws and never rejects. `task` is a metric
- * label: pass a constant. Mirrors Server.Guard in golang-basics' libs/httpx.
+ * Count and log escaped background errors, then stop the process in order.
+ * The wrapper never throws or rejects; task must be a bounded metric label.
  */
 import { metrics } from "@opentelemetry/api";
 

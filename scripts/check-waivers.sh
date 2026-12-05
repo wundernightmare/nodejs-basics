@@ -1,24 +1,6 @@
 #!/bin/sh
-# check-waivers.sh — fail on any expired, time-boxed waiver.
-#
-#   scripts/check-waivers.sh                    # today (UTC)
-#   TODAY=2026-10-01 scripts/check-waivers.sh   # what will expire by then
-#
-# Every waiver in this repo (pnpm minimumReleaseAgeExclude / trustPolicyExclude
-# in pnpm-workspace.yaml, CVE ignores in osv-scanner.toml / .grype.yaml,
-# oasdiff exceptions in api/oasdiff-breaking.ignore, …) carries a removal
-# trigger. When the trigger is a date, write it as `Remove after YYYY-MM-DD`
-# and this script turns it into a gate: once the date has passed, `just sec`
-# and the CI `sast` job (also on its nightly schedule, since nothing has to be
-# committed for a waiver to expire) fail until the waiver is removed or
-# consciously re-dated with a reason. Same script and convention as the
-# golang-basics sibling.
-#
-# Scans every tracked and untracked-but-not-ignored text file (git grep), so a
-# new waiver file needs no registration here. Markdown is skipped: docs talk
-# about the convention, they do not carry waivers.
-#
-# POSIX sh + awk: the CI job runs it in the semgrep image.
+# Fail when a `Remove after YYYY-MM-DD` waiver predates TODAY (UTC).
+# Scan tracked and untracked non-Markdown files using POSIX sh and awk.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

@@ -1,29 +1,7 @@
 /**
- * Debug subjects — "show me everything about tenant 42 for the next 15
- * minutes" without raising the log level for everyone. An operator lists a
- * subject (a tenant, a user: any id the service knows a request by) through
- * the admin listener; while it is listed, the service wraps that subject's
- * work in `withDebugSubject(id, fn)`, and inside it
- *   - every log line passes, whatever the level and the sampler say;
- *   - the active span carries `debug.subject=<id>` — the attribute the
- *     collector's tail sampling keeps a trace for (docker/otel-collector);
- *   - a trace the head sampler did not sample is exported from the
- *     retroactive buffer (trace-trigger.ts), when the service has one.
- *
- *   GET    /admin/debug-subjects                    the list, sorted
- *   PUT    /admin/debug-subjects/{subject}?ttl=15m  add or extend; ttl is required
- *   DELETE /admin/debug-subjects/{subject}          remove (idempotent)
- *
- * The list is per process (ask every replica) and bounded: at most 100
- * subjects, each with a TTL capped at LOG_LEVEL_MAX_TTL — nobody has to
- * remember to turn it off. An unlisted subject costs one map lookup.
- *
- * The service decides who the subject of a request is — after it has
- * authenticated the caller, never from a header anyone can set:
- *
- *   return withDebugSubject(user.tenantId, () => handler(request));
- *
- * Mirrors Server.DebugSubject in golang-basics' libs/httpx.
+ * Enable logs and trace retention for selected subjects with bounded TTLs.
+ * The list is process-local. Applications must derive subjects from trusted
+ * identity, never an arbitrary request header.
  */
 import { trace } from "@opentelemetry/api";
 

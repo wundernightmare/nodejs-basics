@@ -1,19 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# ─────────────────────────────────────────────────────────────────────────────
-# @base/migrate — the schema migration image
-#
-#   docker build -f apps/migrate/Dockerfile --tag nodejs-basics-migrate:dev .   ← repo root
-#   docker run --rm -e DATABASE_URL=postgresql://… nodejs-basics-migrate:dev
-#
-# Unlike the service images it carries no node_modules and no workspace: the
-# app is one self-contained bundle (pg inlined, see apps/migrate/vite.config.ts)
-# plus the SQL files, on distroless Node. Run it as a Kubernetes Job / init
-# container, or as the compose service the api waits for (docker/stack.yml).
-#
-# Runtime injection (@base/config, like the apps — `--config-reference`):
-#   DATABASE_URL             postgresql://user@host:5432/db
-#   DATABASE_PASSWORD_FILE   a mounted Secret with the password (optional)
-# ─────────────────────────────────────────────────────────────────────────────
+# Ship only the self-contained migration bundle and SQL files on distroless Node.
 
 ARG NODE_VERSION=26.13.1
 # corepack pinned like everything else (.gitlab-ci.yml COREPACK_VERSION in step).

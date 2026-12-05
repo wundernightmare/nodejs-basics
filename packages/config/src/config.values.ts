@@ -1,16 +1,6 @@
 /**
- * Typed reads of configuration values — the one place that turns the strings
- * in process.env into numbers, booleans and objects.
- *
- * The loader runs parseConfigValue() over every set registry key at startup,
- * so a typo fails the boot with the full list. The readers below parse the
- * same way, with the same registry bounds and defaults, for code that builds
- * its clients from a ConfigService: an unset value is the registry default
- * (typed `T` for a key that has one, `T | undefined` otherwise — the key
- * itself is checked against the registry by the compiler), a bad one throws
- * — never a silent fallback that runs production on a value nobody chose.
- *
- *   linger: readInt(config, "KAFKA_PRODUCER_LINGER_MS"), // number
+ * Parse values using registry types, bounds, and defaults. Keys are checked at
+ * compile time; invalid values throw instead of selecting a fallback.
  */
 import { readFileSync } from "node:fs";
 

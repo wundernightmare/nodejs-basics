@@ -2,13 +2,7 @@ import { UseInterceptors, applyDecorators } from "@nestjs/common";
 
 import { IdempotencyInterceptor } from "./idempotency.interceptor.js";
 
-/**
- * Enables idempotency for the decorated handler.
- *
- * Clients must send an `Idempotency-Key: <uuid>` header.
- * Repeated requests with the same key return the cached response without
- * re-executing the handler.  See IdempotencyInterceptor for full details.
- */
+/** Enable IdempotencyInterceptor for the decorated handler. */
 export function Idempotent(): MethodDecorator {
   return applyDecorators(UseInterceptors(IdempotencyInterceptor));
 }

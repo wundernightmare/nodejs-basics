@@ -5,11 +5,7 @@ import { createTasksClient } from "@base/contracts";
 import { E2E, meta, testCase } from "../fixtures/meta.js";
 import { API_URL, WORKER_ADMIN_URL } from "../helpers/env.js";
 
-/**
- * The api through the typed client generated from the contract — what another
- * service would use: a path, a parameter or a body the contract does not
- * have does not compile, and each response is typed by its status.
- */
+/** Exercise the API through the generated client to check contract compatibility. */
 const api = createTasksClient({ baseUrl: API_URL });
 
 const FEATURE = { ...E2E, feature: "tasks API" };

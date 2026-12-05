@@ -1,19 +1,7 @@
 import * as allure from "allure-js-commons";
 import { beforeEach } from "vitest";
 
-/**
- * TestOps identity of a suite: where it sits in the Epic / Feature tree, who
- * answers for it, and the tags the report is sliced by (the package and the
- * layer — "database", "integration"). Per-test identity (the case id, the
- * story) is set inside the test with `testCase`, so the report can be
- * filtered by both.
- *
- * SAMPLE VALUES. This repository is a template: the epic, feature, owner and
- * the "NB-<n>" ids used across the suites are placeholders whose *shape* is
- * the point — replace them with your Allure TestOps project's tree, owner
- * handles and case ids. One rule survives the replacement: an id appears in
- * exactly one test, and a test without an id is not in the test plan.
- */
+/** Replace sample TestOps metadata; every test needs a unique case id. */
 export interface Meta {
   /** Top-level grouping, usually the product or service line ("nodejs-basics"). */
   epic?: string;

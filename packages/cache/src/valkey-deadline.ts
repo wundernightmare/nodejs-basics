@@ -1,10 +1,6 @@
 /**
- * The request budget (@base/common deadline) for Valkey: a command issued
- * under a deadline is rejected with DeadlineExceededError when the budget is
- * already spent (not sent), or when it runs out before the reply (the reply,
- * if it still comes, is dropped — a Valkey command cannot be cancelled, but
- * the request stops waiting for it). VALKEY_COMMAND_TIMEOUT_MS stays the cap
- * outside a deadline.
+ * Apply the request budget before sending and while awaiting replies. Commands
+ * cannot be cancelled on the server; late replies are discarded.
  */
 import { DeadlineExceededError, remainingMs } from "@base/common";
 import type { Redis as Valkey } from "iovalkey";

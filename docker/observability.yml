@@ -1,16 +1,5 @@
-# Observability stack: OTel Collector → Jaeger v2 (traces), Prometheus (metrics),
-# Grafana (two provisioned dashboards: overview + runtime).
-#
-# Attaches to the deps network as `external: true`. Bring `deps.yml` up first.
-#
-# Usage:
-#   just obs        |  docker compose -f docker/observability.yml up -d
-#   just down-obs   |  docker compose -f docker/observability.yml down
-#
-# UIs:
-#   Jaeger      http://localhost:16686
-#   Prometheus  http://localhost:9090   (scrapes the apps' admin ports 9091 / 9093)
-#   Grafana     http://localhost:3001   (anonymous viewer; admin / admin)
+# Local traces, metrics, and dashboards on the deps network; start with `just obs`.
+# UIs: Jaeger :16686, Prometheus :9090, Grafana :3001.
 
 name: nodejs-basics-obs
 

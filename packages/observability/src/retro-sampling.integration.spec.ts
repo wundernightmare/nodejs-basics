@@ -31,21 +31,7 @@ import { DebugTokenPropagator } from "./debug-token-propagator.js";
 import { type RetroOptions, RetroProcessor } from "./retro/retro-processor.js";
 import { traceSampler } from "./trace-sampler.js";
 
-/**
- * Head sampling, debug traces and the retroactive buffer, end to end: real
- * HTTP services — Fastify with @fastify/otel, the request-context hook, the
- * logger and the tracing pipeline setupTelemetry() builds (the sampler, the
- * buffer, the batch processor, the OTLP/gRPC exporter) — → the collector
- * this repository ships → a real Jaeger. Every assertion is on what Jaeger
- * stored and on the log lines the services wrote.
- *
- * Every service samples nothing at the head (ratio 0): whatever reaches
- * Jaeger got there because of a debug token or a trigger.
- *
- * Absence is proven without sleeping: a debug-token request, which is always
- * stored, is sent last through the same exporters; once Jaeger has it, the
- * fate of everything before it is decided.
- */
+/** Verify debug and triggered exports through real services; a final sentinel proves absence. */
 const runtime = await containerRuntimeAvailable();
 
 const DEBUG_TOKEN = "integration-debug-token";

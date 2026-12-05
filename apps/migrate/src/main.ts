@@ -1,21 +1,4 @@
-/**
- * `migrate` — applies migrations/*.sql to DATABASE_URL and exits.
- *
- *   just migrate                                  # local, against `just deps`
- *   docker run --rm -e DATABASE_URL=… nodejs-basics-migrate:dev   # the image
- *   node dist/main.js --check-config | --config-reference | --help
- *
- * Run it before the new app version starts: a Kubernetes Job / init
- * container, a compose service the api depends on (docker/stack.yml), a CI
- * step. Exit 0 = the schema is current (also when nothing was pending),
- * 78 = a bad configuration, 1 = the migration failed.
- *
- * Configured like the apps (@base/config: env > config.yaml > registry
- * defaults, validated), with the DATABASE_* keys it understands:
- * DATABASE_URL, DATABASE_PASSWORD_FILE (a mounted Secret), DATABASE_SSL_MODE
- * and DATABASE_APPLICATION_NAME. Log lines carry the apps' envelope
- * (docs/log-envelope.schema.json) without bundling the logger.
- */
+/** Apply pending migrations; exit 0 when current, 78 for configuration errors, 1 on failure. */
 import { resolve } from "node:path";
 
 import pg from "pg";

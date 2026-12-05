@@ -1,28 +1,8 @@
 /**
- * Masking of private data — one set of rules for what an operator is shown
- * (GET /admin/config, `redact()`) and for every log record (`maskLogRecord()`,
- * installed as pino's `formatters.log`). The rules are golang-basics'
- * (libs/httpx/redact.go, logformat.go):
- *
- *   by key    a value under a key that looks like a secret becomes
- *             "[redacted]". The match is a substring, case-insensitive, and
- *             over-redacts on purpose (`auth` also takes `author`): a line
- *             with one field too few is cheaper than a leaked credential.
- *             Name your own log fields accordingly. LOG_REDACT_KEYS adds exact
- *             key names for data of the domain (`email`, `iban`).
- *   by shape  in any other string: the password of a URL with userinfo
- *             (postgres://app:s3cret@h → postgres://app:xxxxx@h), a query
- *             parameter named like a secret (?token=… → ?token=[redacted]),
- *             and a keyword DSN pair (password=… → password=[redacted]) —
- *             also inside a longer text, such as an error message.
- *   never     numbers, booleans, null, dates and the empty string: `"unset"`
- *             stays visibly unset, and `max_tokens: 4096` stays a number.
- *
- * Objects and arrays are walked; a secret key redacts its whole subtree. A
- * value that serializes itself (`toJSON`: a `Secret`, a `Buffer`) is left to
- * do so. What cannot be walked is not shown: an object that is its own
- * ancestor becomes "[Circular]", one nested more than eight levels deep
- * "[Truncated]". The log message is never rewritten.
+ * Redact secret-shaped keys and credentials embedded in strings for logs and
+ * config snapshots. Key matching deliberately over-redacts. Preserve primitive
+ * values and empty strings; bound recursion and mark circular or truncated
+ * objects. The log message itself is not rewritten.
  */
 
 export const REDACTED = "[redacted]";

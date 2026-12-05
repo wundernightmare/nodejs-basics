@@ -1,16 +1,8 @@
 /**
- * The request budget (@base/common deadline) for Postgres.
- *
- * - Before a query: a spent budget is a DeadlineExceededError, nothing is sent
- *   (except a ROLLBACK — cleanup always goes out).
- * - Inside a unit of work: PgUnitOfWork sets `SET LOCAL statement_timeout` to
- *   what is left, so the server cancels a statement that would outlive the
- *   request — a real cancellation, and it ends with the transaction.
- * - The server's cancel (SQLSTATE 57014) under a deadline surfaces as
- *   DeadlineExceededError too (→ 504), not as a database failure (→ 500).
- * Outside a unit of work the server-wide DATABASE_STATEMENT_TIMEOUT_MS is the
- * cap; pg's client-side query_timeout is not used — it abandons the query on
- * a connection that is still executing it.
+ * Enforce request budgets before sending and through SET LOCAL in transactions.
+ * ROLLBACK always proceeds. SQLSTATE 57014 under a deadline maps to
+ * DeadlineExceededError. Client-side query_timeout is unsafe because the
+ * server continues executing on that connection.
  */
 import { DeadlineExceededError, remainingMs } from "@base/common";
 import type { Pool, PoolClient } from "pg";

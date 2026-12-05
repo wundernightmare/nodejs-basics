@@ -1,22 +1,7 @@
 /**
- * The V8 heap limit against the memory limit of the container the process
- * actually runs in — Node's counterpart of the memory limiter in
- * golang-basics' libs/httpx/runtime.go.
- *
- * Go moves its soft limit at run time; V8's heap limit is fixed when the
- * process starts (--max-old-space-size, or a default V8 derives from the
- * cgroup limit), so what can be done here is to check and to say:
- *
- *   - the heap limit above `ratio` × the container limit means the kernel
- *     OOM-kills the container before V8 collects under pressure — no heap
- *     snapshot, no "near OOM" warning, just exit code 137. Buffers and native
- *     memory live outside the heap, so the heap must leave room for them;
- *   - the suggested --max-old-space-size is `ratio` × the limit, to be set
- *     where the container's resources are set (and changed with them).
- *
- * The container limit is re-read on every scrape
- * (nodejs_container_memory_limit_bytes): an in-place resize or a VPA changes
- * it without a restart, and then the two gauges drift apart on the dashboard.
+ * Compare V8's startup-fixed heap limit with the current cgroup limit. A heap
+ * allowance too close to the container limit leaves no room for native memory
+ * and risks an OOM kill before V8 collects. Re-read the cgroup limit on scrape.
  */
 import { getHeapStatistics } from "node:v8";
 

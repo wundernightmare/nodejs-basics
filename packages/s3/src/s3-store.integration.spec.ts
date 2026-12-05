@@ -9,12 +9,7 @@ import type { ServiceProxy } from "@base/testing";
 import { MIN_PART_BYTES, type S3Config } from "./s3-config.js";
 import { S3Error, S3Store, S3TooLargeError } from "./s3-store.js";
 
-/**
- * S3Store against a real S3-compatible store (RustFS) — signatures, paging,
- * multipart and 404s are the server's — and against one that is down or
- * silent (through Toxiproxy): every call ends within its own deadline. The
- * counterpart of golang-basics' libs/s3 s3_test.go.
- */
+/** Verify real S3 semantics and bounded failures through RustFS and Toxiproxy. */
 const infra = integration("s3", "toxiproxy");
 
 describe.skipIf(infra.skip)("S3Store (integration, chaos)", () => {

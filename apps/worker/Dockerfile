@@ -1,19 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# ─────────────────────────────────────────────────────────────────────────────
-# @base/worker — multi-stage production image (Kafka consumer + BullMQ worker)
-#
-# Build context — repo ROOT:
-#   docker build -f apps/worker/Dockerfile --tag nodejs-basics-worker:dev .   ← repo root
-#
-# Same shape as apps/api/Dockerfile: build the whole workspace, then ship it on
-# distroless Node (the @base/* symlinks resolve to their in-place dist; the
-# native addon and bundled librdkafka .so files link libstdc++/glibc only).
-#
-# Runtime injection:
-#   ADMIN_PORT     admin/metrics server port (default 9090)
-#   VALKEY_URL     redis://valkey:6379       (BullMQ connection)
-#   KAFKA_BROKERS  broker1:9092,broker2:9092
-# ─────────────────────────────────────────────────────────────────────────────
+# Build from the repository root and use the same runtime layout as the API.
 
 ARG NODE_VERSION=26.13.1
 # corepack pinned like everything else (.gitlab-ci.yml COREPACK_VERSION in step).

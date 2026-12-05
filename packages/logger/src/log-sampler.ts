@@ -1,17 +1,6 @@
 /**
- * Drops repetitive trace/debug/info records the way golang-basics' httpx
- * logger (and zap's sampler) does: per (level, message) and per tick it passes
- * the first `initial` records, then every `thereafter`-th. Warn and above
- * always pass; so does anything logged under withDebugLogging().
- *
- * The point is cost control: an access log at 20k req/s or a tight loop
- * logging every item would otherwise spend more CPU on JSON encoding than on
- * the work itself. What survives is enough to see the shape of traffic;
- * metrics carry the exact counts.
- *
- * Counters live in a fixed table indexed by a hash of the message, so memory
- * is bounded. Two messages sharing a slot share a budget — an acceptable
- * imprecision for a rate limiter.
+ * Bound repetitive low-severity logs by level and message. Warnings and debug
+ * contexts always pass. A fixed hash table bounds memory; collisions share budget.
  */
 const SLOTS = 4096;
 const WARN = 40;

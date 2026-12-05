@@ -80,8 +80,6 @@ const RETRY_STATUS_CODES = [408, 425, 429, 500, 502, 503, 504];
 
 export type BreakerState = "closed" | "open" | "halfOpen";
 
-// ─── Logger interface ─────────────────────────────────────────────────────────
-
 /** Minimal logger interface compatible with pino, console, and no-ops. */
 export interface Logger {
   info(obj: Record<string, unknown>, msg: string): void;
@@ -90,8 +88,6 @@ export interface Logger {
   debug(obj: Record<string, unknown>, msg: string): void;
   error(obj: Record<string, unknown>, msg: string): void;
 }
-
-// ─── Config types ─────────────────────────────────────────────────────────────
 
 export interface RetryConfig {
   /** Max retry attempts on transient failures. Default: 2 (fast-only). */
@@ -298,8 +294,6 @@ export interface ResilientClientConfig {
   _dispatcher?: Dispatcher;
 }
 
-// ─── Internal: adaptive concurrency limiter ───────────────────────────────────
-
 function validateAdaptiveConcurrency(cfg: AdaptiveConcurrencyConfig): void {
   const initial = cfg.initialLimit ?? 10;
   const min = cfg.minLimit ?? 1;
@@ -405,13 +399,7 @@ class AdaptiveConcurrencyLimiter {
   }
 }
 
-// ─── ResilientClient ──────────────────────────────────────────────────────────
-
-/**
- * Single-target resilient HTTP client.
- * Manages one connection pool + one rate limiter + one circuit breaker.
- * Used directly for a fixed base URL, or as the building block inside `ResilientPool`.
- */
+/** Own one target's connection pool, rate limiter, retry policy, and circuit breaker. */
 export class ResilientClient {
   readonly #dispatcher: Dispatcher;
   readonly #limiter: Bottleneck;
@@ -570,8 +558,6 @@ export class ResilientClient {
     this.#breaker.shutdown();
   }
 
-  // ─── Private builders ────────────────────────────────────────────────────
-
   #buildDispatcher(): Client | Pool {
     const { connections = 10, pipelining = 1, keepAliveTimeout, shortLived, tls } = this.config;
 
@@ -646,8 +632,6 @@ export class ResilientClient {
     return err;
   }
 
-  // ─── Core execution ──────────────────────────────────────────────────────
-
   async #executeRequest(
     opts: Dispatcher.RequestOptions,
     cacheKey?: string,
@@ -682,8 +666,6 @@ export class ResilientClient {
       throw OutboundError.network(err);
     }
   }
-
-  // ─── Retry ───────────────────────────────────────────────────────────────
 
   async #executeWithRetry(opts: Dispatcher.RequestOptions): Promise<Dispatcher.ResponseData> {
     const attempts = this.#mayRepeat(opts) ? this.#maxRetries + 1 : 1;
@@ -823,8 +805,6 @@ export class ResilientClient {
     });
   }
 
-  // ─── Cache helpers ───────────────────────────────────────────────────────
-
   /**
    * Returns a cache/coalesce key for the request, or undefined if the method
    * is not eligible (not GET/HEAD) or neither cache nor coalescing is active.
@@ -937,8 +917,6 @@ export class ResilientClient {
   #revalidate(opts: Dispatcher.RequestOptions, key: string): void {
     void this.#executeRequest(opts, key).catch(() => {});
   }
-
-  // ─── Header helpers ──────────────────────────────────────────────────────
 
   /**
    * One attempt, bounded: cancelled at the target's attempt timeout or when the

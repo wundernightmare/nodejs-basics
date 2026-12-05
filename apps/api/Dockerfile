@@ -1,41 +1,10 @@
 # syntax=docker/dockerfile:1.7
-# ─────────────────────────────────────────────────────────────────────────────
-# @base/api — multi-stage production image
-#
-# Build context — repo ROOT (so the build sees the pnpm workspace + every
-# @base/* package this app imports):
-#
-#   docker build -f apps/api/Dockerfile --tag nodejs-basics-api:dev .   ← repo root
-#
-# Strategy
-# ────────
-#   1. builder: full workspace install (incl dev deps) → `pnpm build` (tsc for
-#      the packages, Vite for the app bundle dist/main.js).
-#   2. runtime: distroless Node (Debian 13) + the built workspace — the bundle
-#      imports its externals by path relative to dist/, so the tree ships whole.
-#
-# AppSec properties of the final image
-# ─────────────────────────────────────
-#   • Distroless Node runtime — no shell, no package manager, no build tools
-#   • Non-root principal (uid 65532 / "nonroot")
-#   • Only the app bundle + production node_modules ship. The native
-#     @confluentinc/kafka-javascript addon and bundled librdkafka .so files
-#     link libstdc++/glibc only, which distroless/nodejs provides.
-#   • No secrets, credentials or TLS material baked into any layer
-#
-# Runtime injection (never bake these into the image)
-# ────────────────────────────────────────────────────
-#   PORT           HTTP listen port (default 3000)
-#   DATABASE_URL   postgresql://app:app@postgres:5432/app
-#   VALKEY_URL     redis://valkey:6379
-#   KAFKA_BROKERS  broker1:9092,broker2:9092
-# ─────────────────────────────────────────────────────────────────────────────
+# Build from the repository root. Ship the built workspace on non-root
+# distroless Node because bundled imports reference its production dependencies.
 
 ARG NODE_VERSION=26.13.1
 # corepack pinned like everything else (.gitlab-ci.yml COREPACK_VERSION in step).
 ARG COREPACK_VERSION=0.36.0
-
-# ── Stage 1 – builder ────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-trixie AS builder
 ARG COREPACK_VERSION
 ENV PNPM_HOME=/pnpm
@@ -74,8 +43,6 @@ RUN rm -rf node_modules/.pnpm/@oxlint-tsgolint+linux-* \
 RUN bash scripts/copy-native-runtime.sh \
     node_modules/.pnpm/@confluentinc+kafka-javascript@*/node_modules/@confluentinc/kafka-javascript \
     /native-libs
-
-# ── Stage 2 – runtime ────────────────────────────────────────────────────────
 # distroless/nodejs ships node + glibc/libstdc++ — no shell, no package manager.
 # The whole built workspace ships so the api's @base/* symlinks resolve to their
 # in-place dist; the native @confluentinc/kafka-javascript addon (built on the
