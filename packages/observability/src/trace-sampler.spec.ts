@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { forceTrace, isDebugTrace } from "@base/logger";
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { samplerRatio, traceSampler, type TraceSamplerOptions } from "./trace-sampler.js";
 
@@ -38,6 +38,7 @@ function sampled(raw: string | undefined): number {
 }
 
 describe("traceSampler", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("samples the configured share of the traces this service starts", async () => {
     await testCase(
       "NB-1146",
@@ -50,14 +51,15 @@ describe("traceSampler", () => {
 
   it("keeps the caller's decision whatever the ratio", async () => {
     await testCase(
-      "NB-1146",
+      "NB-2156",
       "OTEL_TRACES_SAMPLER_RATIO: ratio for roots, the parent's decision otherwise",
     );
     expect(new Set(decide("0", true))).toEqual(new Set([SamplingDecision.RECORD_AND_SAMPLED]));
     expect(new Set(decide("1", false))).toEqual(new Set([SamplingDecision.NOT_RECORD]));
   });
 
-  it("falls back to everything for a value that is not a ratio", () => {
+  it("falls back to everything for a value that is not a ratio", async () => {
+    await testCase("NB-2157", "traceSampler");
     expect(["", " ", "half", "-0.1", "1.5", "NaN", "0.25"].map((raw) => samplerRatio(raw))).toEqual(
       [1, 1, 1, 1, 1, 1, 0.25],
     );
@@ -65,6 +67,7 @@ describe("traceSampler", () => {
 });
 
 describe("traceSampler: whom it follows", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   const TRACE = "0af7651916cd43dd8448eb211c80319c";
   const parent = (isSampled: boolean, remote: boolean, state?: string) =>
     trace.setSpanContext(ROOT_CONTEXT, {
@@ -83,9 +86,9 @@ describe("traceSampler: whom it follows", () => {
   it("does not let a caller from outside decide: the ingress draws afresh and drops its tracestate", async () => {
     await testCase(
       "NB-1360",
-      "OTEL_TRACES_TRUST_REMOTE_PARENT=false: a remote traceparent does not dictate sampling",
+      "OTEL_TRACES_REDRAW_REMOTE_PARENT=true: a remote traceparent does not dictate sampling",
     );
-    const ingress = { trustRemoteParent: false };
+    const ingress = { redrawRemoteParent: true };
     // A client-forced `-01` does not get past ratio 0 …
     expect(sample({ ...ingress, ratio: "0" }, parent(true, true, "vendor=x"))).toEqual({
       decision: DROPPED,
@@ -114,7 +117,8 @@ describe("traceSampler: whom it follows", () => {
     });
   });
 
-  it("draws the redrawn decision from an id of its own, not from the client's", () => {
+  it("draws the redrawn decision from an id of its own, not from the client's", async () => {
+    await testCase("NB-2158", "traceSampler: whom it follows");
     // The ratio sampler keeps this id at any ratio above 0: a client that
     // knows it would otherwise be sampled every time.
     const always = "00000000000000000000000000000001";
@@ -124,8 +128,8 @@ describe("traceSampler: whom it follows", () => {
       traceFlags: TraceFlags.NONE,
       isRemote: true,
     });
-    const decisions = (trustRemoteParent: boolean) => {
-      const sampler = traceSampler({ ratio: "0.5", trustRemoteParent });
+    const decisions = (redrawRemoteParent: boolean) => {
+      const sampler = traceSampler({ ratio: "0.5", redrawRemoteParent });
       return new Set(
         Array.from(
           { length: 200 },
@@ -133,14 +137,14 @@ describe("traceSampler: whom it follows", () => {
         ),
       );
     };
-    expect(decisions(false)).toEqual(new Set([SAMPLED, DROPPED]));
-    expect(decisions(true)).toEqual(new Set([DROPPED]));
+    expect(decisions(true)).toEqual(new Set([SAMPLED, DROPPED]));
+    expect(decisions(false)).toEqual(new Set([DROPPED]));
   });
 
   it("samples a forced span whatever the ratio and the parent say, and marks its trace", async () => {
     await testCase("NB-1361", "A debug trace is sampled at any ratio and marked in tracestate");
-    for (const trustRemoteParent of [true, false]) {
-      expect(sample({ ratio: "0", trustRemoteParent }, forceTrace(ROOT_CONTEXT))).toEqual({
+    for (const redrawRemoteParent of [true, false]) {
+      expect(sample({ ratio: "0", redrawRemoteParent }, forceTrace(ROOT_CONTEXT))).toEqual({
         decision: SAMPLED,
         state: "dbg=1",
       });
@@ -153,7 +157,7 @@ describe("traceSampler: whom it follows", () => {
     expect(sample({ ratio: "0" }, forceTrace(parent(false, true))).state).toBe("dbg=1");
     // … an untrusted one still loses it.
     expect(
-      sample({ ratio: "0", trustRemoteParent: false }, forceTrace(parent(false, true, "vendor=x"))),
+      sample({ ratio: "0", redrawRemoteParent: true }, forceTrace(parent(false, true, "vendor=x"))),
     ).toEqual({ decision: SAMPLED, state: "dbg=1" });
     // Downstream the mark travels with the sampled flag.
     expect(sample({ ratio: "0" }, parent(true, true, "dbg=1"))).toEqual({
@@ -171,7 +175,7 @@ describe("traceSampler: whom it follows", () => {
       state: "vendor=x",
     });
     expect(
-      sample({ ...buffered, ratio: "0", trustRemoteParent: false }, parent(true, true, "v=x")),
+      sample({ ...buffered, ratio: "0", redrawRemoteParent: true }, parent(true, true, "v=x")),
     ).toEqual({ decision: RECORDED, state: "" });
     expect(sample({ ...buffered, ratio: "0" }, parent(true, true)).decision).toBe(SAMPLED);
     expect(sample({ ...buffered, ratio: "1" }).decision).toBe(SAMPLED);
@@ -179,17 +183,19 @@ describe("traceSampler: whom it follows", () => {
     expect(sample({ recordUnsampled: false, ratio: "0" }).decision).toBe(DROPPED);
   });
 
-  it("says what it is", () => {
+  it("says what it is", async () => {
+    await testCase("NB-2159", "traceSampler: whom it follows");
     expect(String(traceSampler("0.25"))).toBe("ParentBased{root:TraceIdRatioBased{0.25}}");
     expect(
-      String(traceSampler({ ratio: "1", trustRemoteParent: false, recordUnsampled: true })),
+      String(traceSampler({ ratio: "1", redrawRemoteParent: true, recordUnsampled: true })),
     ).toBe("ParentBased{root:TraceIdRatioBased{1},remote:redrawn,unsampled:recorded}");
   });
 
-  it("a tracer gives the span the tracestate the sampler decided", () => {
+  it("a tracer gives the span the tracestate the sampler decided", async () => {
+    await testCase("NB-2160", "traceSampler: whom it follows");
     const exporter = new InMemorySpanExporter();
     const provider = new BasicTracerProvider({
-      sampler: traceSampler({ ratio: "0", trustRemoteParent: false, recordUnsampled: true }),
+      sampler: traceSampler({ ratio: "0", redrawRemoteParent: true, recordUnsampled: true }),
       spanProcessors: [new SimpleSpanProcessor(exporter)],
     });
     const tracer = provider.getTracer("t");

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Secret, withDebugLogging, withRequestId } from "@base/common";
 
-import { logEnvelopeProblems, testCase } from "@base/testing";
+import { logEnvelopeProblems, meta, testCase } from "@base/testing";
 
 import { LogLevel } from "./log-level.js";
 import { buildPinoOptions, ECS_VERSION, ecsError, logLevel, pinoLogger } from "./pino.config.js";
@@ -31,7 +31,9 @@ function sinkLogger(level: LogLevel): { logger: pino.Logger; lines: Line[] } {
 }
 
 describe("pino logMethod hook", () => {
-  it("enforces the runtime LogLevel, not pino's pinned level", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("enforces the runtime LogLevel, not pino's pinned level", async () => {
+    await testCase("NB-2080", "pino logMethod hook");
     const level = new LogLevel("info");
     const { logger, lines } = sinkLogger(level);
     logger.debug("hidden");
@@ -41,7 +43,8 @@ describe("pino logMethod hook", () => {
     expect(lines.map((l) => l.message)).toEqual(["shown", "now shown"]);
   });
 
-  it("lets everything through under withDebugLogging(), on children too", () => {
+  it("lets everything through under withDebugLogging(), on children too", async () => {
+    await testCase("NB-2081", "pino logMethod hook");
     const level = new LogLevel("warn");
     const { logger, lines } = sinkLogger(level);
     const child = logger.child({ "log.logger": "Child" });
@@ -57,7 +60,8 @@ describe("pino logMethod hook", () => {
     ]);
   });
 
-  it("stamps http.request.id from the request context via the mixin", () => {
+  it("stamps http.request.id from the request context via the mixin", async () => {
+    await testCase("NB-2082", "pino logMethod hook");
     const { logger, lines } = sinkLogger(new LogLevel("info"));
     withRequestId("REQ42", () => {
       logger.info("in request");
@@ -101,6 +105,7 @@ function record(
 }
 
 describe("masking of private data in log records", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   // Flat ECS keys, root-level and nested secrets: none may reach the stream.
   const sensitive: Record<string, unknown>[] = [
     { "user.password": "p1-plaintext" },
@@ -240,7 +245,8 @@ describe("masking of private data in log records", () => {
     expect(JSON.stringify(out["err"])).toContain("postgres://app:xxxxx@db");
   });
 
-  it("never writes request headers (the req serializer keeps none)", () => {
+  it("never writes request headers (the req serializer keeps none)", async () => {
+    await testCase("NB-2083", "masking of private data in log records");
     const out = written({
       req: {
         url: "/x?token=plaintext",
@@ -252,7 +258,9 @@ describe("masking of private data in log records", () => {
 });
 
 describe("log envelope", () => {
-  it("every line carries the contracted envelope (docs/log-envelope.schema.json)", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("every line carries the contracted envelope (docs/log-envelope.schema.json)", async () => {
+    await testCase("NB-2084", "log envelope");
     const { logger, lines } = sinkLogger(new LogLevel("info"));
     logger.info({ "event.action": "admin.started" }, "plain");
     logger.child({ "log.logger": "Child" }).error({ ...ecsError(new Error("boom")) }, "failed");
@@ -266,6 +274,7 @@ describe("log envelope", () => {
 });
 
 describe("logLevel (the process-wide level)", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   afterEach(() => {
     logLevel.reset();
     vi.restoreAllMocks();

@@ -21,10 +21,9 @@ function p99(text: string): number {
 
 describe("process and runtime metrics", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["metrics", "unit"],
+    tags: ["unit"],
   });
 
   let capture: MetricsCapture;

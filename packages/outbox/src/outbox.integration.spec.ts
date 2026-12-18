@@ -30,10 +30,9 @@ const libError = (code: number, message: string): Error =>
 
 describe.skipIf(infra.skip)("outbox (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "outbox",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["outbox", "kafka", "integration"],
+    tags: ["integration"],
   });
 
   const spans = captureSpans();
@@ -88,7 +87,7 @@ describe.skipIf(infra.skip)("outbox (integration)", () => {
   });
 
   it("commits and rolls back with the caller's transaction", async () => {
-    await testCase("NB-501", "an event exists exactly when its state change does");
+    await testCase("NB-2005", "an event exists exactly when its state change does");
     await uow.runInTransaction(() => writer.add({ topic, key: "k1", value: { n: 1 } }));
     await expect(
       uow.runInTransaction(async () => {
@@ -100,7 +99,7 @@ describe.skipIf(infra.skip)("outbox (integration)", () => {
   });
 
   it("publishes the rows with their headers, then deletes them; a failed send keeps them", async () => {
-    await testCase("NB-502", "at least once: sent → deleted, broker down → still queued");
+    await testCase("NB-2006", "at least once: sent → deleted, broker down → still queued");
     brokerDown = true;
     await expect(relay().relayOnce()).rejects.toThrow("broker down");
     brokerDown = false;
@@ -251,7 +250,7 @@ describe.skipIf(infra.skip)("outbox (integration)", () => {
   });
 
   it("sends each record in the trace of the request that wrote it", async () => {
-    await testCase("NB-503", "the relay's send span is a child of the writing request's span");
+    await testCase("NB-2007", "the relay's send span is a child of the writing request's span");
     spans.reset();
     await trace.getTracer("test").startActiveSpan("POST /tasks", async (span) => {
       await uow.runInTransaction(() => writer.add({ topic, key: "k3", value: {} }));

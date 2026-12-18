@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 
 import { METRIC_REGISTRY } from "@base/observability/metrics-registry";
 
-import { E2E, meta, testCase } from "../fixtures/meta.js";
+import { E2E, meta, testCase, type Meta } from "../fixtures/meta.js";
 import { API_ADMIN_URL, WORKER_ADMIN_URL } from "../helpers/env.js";
 
-const FEATURE = { ...E2E, feature: "health & observability" };
+const FEATURE: Meta = { ...E2E, feature: "telemetry" };
 
 test.describe("health & observability", () => {
-  test("api GET /health is ok @smoke", async ({ request }) => {
-    await meta(FEATURE);
+  test("api GET /health is ok", { tag: "@smoke" }, async ({ request }) => {
+    await meta({ ...FEATURE, tags: ["e2e", "smoke"] });
     await testCase("NB-501", "the api process is up and serves its public health");
     const res = await request.get("/health");
     expect(res.status()).toBe(200);
@@ -34,8 +34,8 @@ test.describe("health & observability", () => {
     expect(await res.text()).toContain("# TYPE");
   });
 
-  test("worker admin /livez + /metrics are up @smoke", async ({ request }) => {
-    await meta(FEATURE);
+  test("worker admin /livez + /metrics are up", { tag: "@smoke" }, async ({ request }) => {
+    await meta({ ...FEATURE, tags: ["e2e", "smoke"] });
     await testCase("NB-504", "a headless worker is as observable as a server");
     expect((await request.get(`${WORKER_ADMIN_URL}/livez`)).status()).toBe(200);
     const metrics = await request.get(`${WORKER_ADMIN_URL}/metrics`);

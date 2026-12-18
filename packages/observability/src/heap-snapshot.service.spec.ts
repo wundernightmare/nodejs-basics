@@ -11,10 +11,9 @@ const logger = new AppLogger(pinoLogger.child({}, { level: "silent" }));
 
 describe("HeapSnapshotService", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["observability"],
+    tags: ["unit"],
   });
   const written: string[] = [];
   afterEach(() => {

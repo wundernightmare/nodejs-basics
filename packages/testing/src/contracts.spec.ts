@@ -79,10 +79,9 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("loadOpenAPI", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "test harness",
+    feature: "testing",
     owner: "@team-platform",
-    tags: ["testing", "contracts", "unit"],
+    tags: ["unit", "contract"],
   });
 
   it("resolves paths under api/ of the workspace, or an absolute path", async () => {
@@ -94,7 +93,7 @@ describe("loadOpenAPI", () => {
   });
 
   it("matches a path template and accepts a conforming response", async () => {
-    await testCase("NB-611", "a conforming exchange passes");
+    await testCase("NB-2010", "a conforming exchange passes");
     const hit = contract.resolve("GET", "/things/abc?x=1");
     expect(hit?.template).toBe("/things/{id}");
     expect(hit?.params).toEqual({ id: "abc" });
@@ -117,14 +116,14 @@ describe("loadOpenAPI", () => {
   });
 
   it("prefers the literal path over the template", async () => {
-    await testCase("NB-612", "/things/all is its own operation");
+    await testCase("NB-2011", "/things/all is its own operation");
     expect(contract.resolve("GET", "/things/all")?.template).toBe("/things/all");
     expect(() => contract.validate("GET", "/things/all", 200, { all: true }, json)).not.toThrow();
   });
 
   it("rejects an exchange the contract does not describe", async () => {
     await testCase(
-      "NB-613",
+      "NB-2012",
       "unknown route, status, content type, header and body shape are reported",
     );
     expect(() => contract.validate("GET", "/nope", 200, {}, json)).toThrow(/not in the contract/u);
@@ -165,7 +164,7 @@ describe("loadOpenAPI", () => {
   });
 
   it("validates a body against a named component schema", async () => {
-    await testCase("NB-614", "an error body for an undeclared route is still a Problem");
+    await testCase("NB-2013", "an error body for an undeclared route is still a Problem");
     expect(() =>
       contract.validateSchema("Problem", { type: "about:blank", title: "x", status: 404 }),
     ).not.toThrow();
@@ -176,7 +175,7 @@ describe("loadOpenAPI", () => {
   });
 
   it("translates OpenAPI 3.0 nullable into a JSON Schema null union", async () => {
-    await testCase("NB-615", "nullable becomes a type/enum union or an anyOf around a reference");
+    await testCase("NB-2014", "nullable becomes a type/enum union or an anyOf around a reference");
     expect(toJsonSchema({ type: "string", nullable: true })).toEqual({ type: ["string", "null"] });
     expect(toJsonSchema({ type: "string", enum: ["a"], nullable: true })).toEqual({
       type: ["string", "null"],

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { Secret } from "@base/common";
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { S3_DEFAULTS, s3ConfigFromEnv, s3Configured, validateS3Config } from "./s3-config.js";
 
 describe("s3 config", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("has the defaults of the contract and is off without a bucket", async () => {
     await testCase("NB-1206", "s3 config: defaults, env prefix, secret in a type");
     const config = s3ConfigFromEnv({});
@@ -17,7 +18,7 @@ describe("s3 config", () => {
   });
 
   it("reads the prefixed keys and keeps the secret out of a dump", async () => {
-    await testCase("NB-1206", "s3 config: defaults, env prefix, secret in a type");
+    await testCase("NB-2282", "s3 config: defaults, env prefix, secret in a type");
     const config = s3ConfigFromEnv(
       {
         INGEST_S3_BUCKET: "events",

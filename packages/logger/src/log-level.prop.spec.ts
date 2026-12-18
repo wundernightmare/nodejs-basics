@@ -31,12 +31,11 @@ const anyInput = fc.oneof(
   fc.array(term, { maxLength: 6 }).map((terms) => terms.map(([n, u]) => n + u).join("")),
 );
 
-describe("parseDuration / formatDuration (property)", () => {
+describe("parseDuration / formatDuration", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "logging",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["logger", "unit", "property"],
+    tags: ["unit", "property"],
   });
 
   it("formatDuration round-trips through parseDuration for every positive millisecond count", async () => {

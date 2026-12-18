@@ -54,8 +54,8 @@ processors:
     send_batch_max_size: 2048
 
 exporters:
-  otlp_grpc/jaeger:
-    endpoint: ${env:OTEL_COLLECTOR_TRACES_ENDPOINT:-jaeger:4317}
+  otlp_grpc/victoria_traces:
+    endpoint: ${env:OTEL_COLLECTOR_TRACES_ENDPOINT:-victoria-traces:4317}
     tls:
       insecure: true
 
@@ -65,8 +65,19 @@ extensions:
 
 service:
   extensions: [health_check]
+  telemetry:
+    metrics:
+      level: basic
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+    logs:
+      level: info
   pipelines:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, tail_sampling, batch]
-      exporters: [otlp_grpc/jaeger]
+      exporters: [otlp_grpc/victoria_traces]

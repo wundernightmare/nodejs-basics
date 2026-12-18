@@ -72,10 +72,9 @@ function prefixedReads(sources: Map<string, string>): Map<string, string> {
 
 describe("env registry", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "config",
+    feature: "runtime",
     owner: "@team-platform",
-    tags: ["config", "unit"],
+    tags: ["unit"],
   });
 
   const sources = new Map(

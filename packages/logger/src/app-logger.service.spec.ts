@@ -5,7 +5,7 @@ import { captureLogs, meta, testCase } from "@base/testing";
 import { AppLogger } from "./app-logger.service.js";
 
 describe("AppLogger.error", () => {
-  meta({ epic: "nodejs-basics", feature: "logging", owner: "@team-platform", tags: ["logger"] });
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
 
   it("maps Nest's (message, stack, context) signature onto ECS error fields", async () => {
     await testCase("NB-909", "Nest internal errors keep their stack trace");
@@ -21,7 +21,7 @@ describe("AppLogger.error", () => {
 });
 
 describe("AppLogger — NestJS LoggerService", () => {
-  meta({ epic: "nodejs-basics", feature: "logging", owner: "@team-platform", tags: ["logger"] });
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
 
   it("maps each Nest level onto its pino level, with the context as log.logger", async () => {
     await testCase("NB-1339", "AppLogger: Nest levels map onto pino levels");

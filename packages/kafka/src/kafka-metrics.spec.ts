@@ -32,7 +32,7 @@ function kafkaLines(text: string): string[] {
 const wrap = (s: object): { message: string } => ({ message: JSON.stringify(s) });
 
 describe("kafkaClientMetrics", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   let capture: MetricsCapture;
   beforeEach(() => {
     capture = captureMetrics();

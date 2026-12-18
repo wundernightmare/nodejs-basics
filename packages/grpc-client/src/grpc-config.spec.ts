@@ -19,10 +19,9 @@ const problems = (target: Partial<GrpcTargetConfig>): string[] =>
 
 describe("gRPC target config", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "grpc-client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["grpc", "client", "config", "unit"],
+    tags: ["unit"],
   });
 
   it("fills an omitted key with its default, and keeps an explicit zero", async () => {
@@ -234,10 +233,9 @@ describe("gRPC target config", () => {
 
 describe("gRPC service config", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "grpc-client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["grpc", "client", "config", "unit"],
+    tags: ["unit"],
   });
 
   it("renders the defaults: deadline, retry policy, throttling, balancing", async () => {
@@ -337,10 +335,9 @@ describe("gRPC service config", () => {
 
 describe("gRPC call outcome", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "grpc-client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["grpc", "client", "unit"],
+    tags: ["unit"],
   });
 
   it("labels every status code, CANCELLED spelt like the HTTP client's", async () => {

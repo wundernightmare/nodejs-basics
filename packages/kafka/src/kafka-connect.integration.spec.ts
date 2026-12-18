@@ -39,12 +39,11 @@ class CountingProducer extends KafkaProducerService {
   }
 }
 
-describe("kafka connect without a broker (integration)", () => {
+describe("connections without a broker", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "kafka",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["kafka", "integration"],
+    tags: ["integration"],
   });
 
   const config = new ConfigService({ KAFKA_BROKERS: NO_BROKER });

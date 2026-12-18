@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { meta, testCase } from "@base/testing";
+
 import {
   CIRCULAR,
   logRecordMasker,
@@ -12,7 +14,9 @@ import {
 } from "./redact.js";
 
 describe("redactUrl", () => {
-  it("masks the password of a URL with userinfo and leaves everything else alone", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("masks the password of a URL with userinfo and leaves everything else alone", async () => {
+    await testCase("NB-2085", "redactUrl");
     expect(redactUrl("postgres://app:s3cret@h")).toBe("postgres://app:xxxxx@h");
     expect(redactUrl("postgresql://app:s3cret@localhost:5432/app?sslmode=require")).toBe(
       "postgresql://app:xxxxx@localhost:5432/app?sslmode=require",
@@ -24,7 +28,8 @@ describe("redactUrl", () => {
     expect(redactUrl("plain")).toBe("plain");
   });
 
-  it("masks a password that itself contains an @, and a URL inside a longer text", () => {
+  it("masks a password that itself contains an @, and a URL inside a longer text", async () => {
+    await testCase("NB-2086", "redactUrl");
     expect(redactUrl("postgres://app:p@ss@db/app")).toBe("postgres://app:xxxxx@db/app");
     expect(redactUrl("error: dial postgres://app:pw@db: refused")).toBe(
       "error: dial postgres://app:xxxxx@db: refused",
@@ -32,7 +37,8 @@ describe("redactUrl", () => {
     expect(redactUrl("a://u:1@h and b://v:2@g")).toBe("a://u:xxxxx@h and b://v:xxxxx@g");
   });
 
-  it("masks query parameters named like a secret, keeping the order of the rest", () => {
+  it("masks query parameters named like a secret, keeping the order of the rest", async () => {
+    await testCase("NB-2087", "redactUrl");
     expect(redactUrl("https://h/p?page=2&token=abc&x=1")).toBe(
       "https://h/p?page=2&token=[redacted]&x=1",
     );
@@ -44,7 +50,8 @@ describe("redactUrl", () => {
     );
   });
 
-  it("masks the password of a keyword DSN, quoted or not", () => {
+  it("masks the password of a keyword DSN, quoted or not", async () => {
+    await testCase("NB-2088", "redactUrl");
     expect(redactUrl("host=db password=pw user=app")).toBe("host=db password=[redacted] user=app");
     expect(redactUrl("host=db password='p w\\'x' user=app")).toBe(
       "host=db password=[redacted] user=app",
@@ -55,7 +62,9 @@ describe("redactUrl", () => {
 });
 
 describe("redactQuery", () => {
-  it("masks secret parameters of a bare query string", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("masks secret parameters of a bare query string", async () => {
+    await testCase("NB-2089", "redactQuery");
     expect(redactQuery("page=2&token=abc")).toBe("page=2&token=[redacted]");
     expect(redactQuery("token=abc&page=2")).toBe("token=[redacted]&page=2");
     expect(redactQuery("page=2")).toBe("page=2");
@@ -64,14 +73,18 @@ describe("redactQuery", () => {
 });
 
 describe("parseRedactKeys", () => {
-  it("trims, lowercases and drops empty entries", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("trims, lowercases and drops empty entries", async () => {
+    await testCase("NB-2090", "parseRedactKeys");
     expect([...parseRedactKeys(" Email, ,IBAN,")]).toEqual(["email", "iban"]);
     expect(parseRedactKeys(undefined).size).toBe(0);
   });
 });
 
 describe("redact", () => {
-  it("redacts values under secret-looking keys, keeping empty strings visible", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("redacts values under secret-looking keys, keeping empty strings visible", async () => {
+    await testCase("NB-2091", "redact");
     const out = redact({
       DATABASE_PASSWORD: "hunter2",
       passwd: "x",
@@ -100,7 +113,8 @@ describe("redact", () => {
     });
   });
 
-  it("keeps a fingerprint that is already there instead of flattening it", () => {
+  it("keeps a fingerprint that is already there instead of flattening it", async () => {
+    await testCase("NB-2092", "redact");
     expect(redact({ ADMIN_TOKEN: "[redacted:0a1b2c3d]", note: "[redacted:0a1b2c3d]" })).toEqual({
       ADMIN_TOKEN: "[redacted:0a1b2c3d]",
       note: "[redacted:0a1b2c3d]",
@@ -108,13 +122,15 @@ describe("redact", () => {
     expect(redact({ ADMIN_TOKEN: "[redacted:not-hex]" })).toEqual({ ADMIN_TOKEN: REDACTED });
   });
 
-  it("rewrites URL passwords inside ordinary string values", () => {
+  it("rewrites URL passwords inside ordinary string values", async () => {
+    await testCase("NB-2093", "redact");
     expect(redact({ DATABASE_URL: "postgres://app:s3cret@h" })).toEqual({
       DATABASE_URL: "postgres://app:xxxxx@h",
     });
   });
 
-  it("walks arrays and nested objects, leaving numbers/booleans/null/dates as is", () => {
+  it("walks arrays and nested objects, leaving numbers/booleans/null/dates as is", async () => {
+    await testCase("NB-2094", "redact");
     const when = new Date("2026-01-01T00:00:00Z");
     expect(
       redact({
@@ -135,7 +151,8 @@ describe("redact", () => {
     });
   });
 
-  it("passes scalars through", () => {
+  it("passes scalars through", async () => {
+    await testCase("NB-2095", "redact");
     expect(redact("postgres://a:b@c")).toBe("postgres://a:xxxxx@c");
     expect(redact(undefined)).toBeUndefined();
     expect(redact(42)).toBe(42);
@@ -150,7 +167,9 @@ function nest(levels: number, leaf: unknown): unknown {
 }
 
 describe("redact — what is not a plain value", () => {
-  it("a URL object is masked like its text, and redacted whole under a secret key", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("a URL object is masked like its text, and redacted whole under a secret key", async () => {
+    await testCase("NB-2096", "redact — what is not a plain value");
     const url = new URL("postgres://app:s3cret@db/app");
     expect(redact({ target: url, dsn: url })).toEqual({
       target: "postgres://app:xxxxx@db/app",
@@ -158,7 +177,8 @@ describe("redact — what is not a plain value", () => {
     });
   });
 
-  it("a value that serializes itself is left to — unless it sits under a secret key", () => {
+  it("a value that serializes itself is left to — unless it sits under a secret key", async () => {
+    await testCase("NB-2097", "redact — what is not a plain value");
     const bytes = Buffer.from("payload");
     const custom = { toJSON: () => "shown" };
     const out = redact({ bytes, custom, token: custom, password: bytes }) as Record<
@@ -171,28 +191,33 @@ describe("redact — what is not a plain value", () => {
     expect(out["password"]).toBe(REDACTED);
   });
 
-  it("only what redacts itself (a Secret: expose()) may stay under a secret key", () => {
+  it("only what redacts itself (a Secret: expose()) may stay under a secret key", async () => {
+    await testCase("NB-2098", "redact — what is not a plain value");
     const secretLike = { expose: () => "s3cret", toJSON: () => "[redacted:0a1b2c3d]" };
     const out = redact({ token: secretLike }) as Record<string, unknown>;
     expect(out["token"]).toBe(secretLike);
     expect(JSON.stringify(out)).toBe('{"token":"[redacted:0a1b2c3d]"}');
   });
 
-  it("an Error is left for its serializer, and redacted under a secret key", () => {
+  it("an Error is left for its serializer, and redacted under a secret key", async () => {
+    await testCase("NB-2099", "redact — what is not a plain value");
     const err = new Error("boom");
     const out = redact({ cause: err, auth_error: err }) as Record<string, unknown>;
     expect(out["cause"]).toBe(err);
     expect(out["auth_error"]).toBe(REDACTED);
   });
 
-  it("a date stays a date, even under a secret key", () => {
+  it("a date stays a date, even under a secret key", async () => {
+    await testCase("NB-2100", "redact — what is not a plain value");
     const when = new Date("2026-01-01T00:00:00Z");
     expect(redact({ token_issued: when })).toEqual({ token_issued: when });
   });
 });
 
 describe("redact — what cannot be walked is not shown", () => {
-  it("an object that is its own ancestor becomes [Circular]: the original is never passed on", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("an object that is its own ancestor becomes [Circular]: the original is never passed on", async () => {
+    await testCase("NB-2101", "redact — what cannot be walked is not shown");
     const cyclic: Record<string, unknown> = { name: "a", password: "p-plaintext" };
     cyclic["self"] = cyclic;
     const out = redact(cyclic) as Record<string, unknown>;
@@ -206,7 +231,8 @@ describe("redact — what cannot be walked is not shown", () => {
     expect(redact(a)).toEqual({ token: REDACTED, forward: { back: [CIRCULAR] } });
   });
 
-  it("the same object in two places is not a cycle: both are walked", () => {
+  it("the same object in two places is not a cycle: both are walked", async () => {
+    await testCase("NB-2102", "redact — what cannot be walked is not shown");
     const shared = { password: "p-plaintext", n: 1 };
     expect(redact({ first: shared, second: shared, list: [shared, shared] })).toEqual({
       first: { password: REDACTED, n: 1 },
@@ -218,7 +244,8 @@ describe("redact — what cannot be walked is not shown", () => {
     });
   });
 
-  it("eight levels are walked; an object below that becomes [Truncated], secret or not", () => {
+  it("eight levels are walked; an object below that becomes [Truncated], secret or not", async () => {
+    await testCase("NB-2103", "redact — what cannot be walked is not shown");
     const leaf = { password: "p-plaintext", note: "plain" };
     // The leaf object is the 8th level: still walked.
     expect(redact(nest(7, leaf))).toEqual(nest(7, { password: REDACTED, note: "plain" }));
@@ -235,7 +262,9 @@ describe("redact — what cannot be walked is not shown", () => {
 });
 
 describe("logRecordMasker", () => {
-  it("returns the record itself when nothing had to be masked — objects and arrays alike", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("returns the record itself when nothing had to be masked — objects and arrays alike", async () => {
+    await testCase("NB-2104", "logRecordMasker");
     const mask = logRecordMasker();
     const inner = { id: 1, tags: ["a", "b"] };
     const record = { message: "ok", inner, list: [inner] };
@@ -244,7 +273,8 @@ describe("logRecordMasker", () => {
     expect(out["inner"]).toBe(inner);
   });
 
-  it("copies only along the path that changed", () => {
+  it("copies only along the path that changed", async () => {
+    await testCase("NB-2105", "logRecordMasker");
     const mask = logRecordMasker();
     const untouched = { id: 1 };
     const record = { untouched, list: [untouched, { token: "t" }], db: { password: "p" } };
@@ -257,7 +287,8 @@ describe("logRecordMasker", () => {
     expect(record.db.password).toBe("p"); // the caller's object is never written to
   });
 
-  it("extra keys are exact names, case-insensitive; the rule for secret-looking keys still holds", () => {
+  it("extra keys are exact names, case-insensitive; the rule for secret-looking keys still holds", async () => {
+    await testCase("NB-2106", "logRecordMasker");
     const mask = logRecordMasker(new Set(["email"]));
     expect(mask({ Email: "a@b.c", EMAIL: "a@b.c", email_domain: "b.c", api_key: "k" })).toEqual({
       Email: REDACTED,
@@ -269,7 +300,8 @@ describe("logRecordMasker", () => {
     expect(mask({ Email: "x", email_domain: "y" })).toEqual({ Email: REDACTED, email_domain: "y" });
   });
 
-  it("a record is its own cycle and depth: nothing unmasked gets out", () => {
+  it("a record is its own cycle and depth: nothing unmasked gets out", async () => {
+    await testCase("NB-2107", "logRecordMasker");
     const mask = logRecordMasker();
     const record: Record<string, unknown> = { password: "p-plaintext" };
     record["self"] = record;

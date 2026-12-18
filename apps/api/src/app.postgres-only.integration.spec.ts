@@ -12,10 +12,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("apps/api on Postgres alone (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "optional integrations",
+    feature: "runtime",
     owner: "@team-platform",
-    tags: ["api", "integration"],
+    tags: ["integration"],
   });
 
   let app: NestFastifyApplication;

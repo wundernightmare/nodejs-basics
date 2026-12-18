@@ -5,8 +5,8 @@ import { meta, testCase } from "@base/testing";
 
 import { SqlTaskRepository } from "./sql-task.repository.js";
 
-describe("SqlTaskRepository (unit)", () => {
-  meta({ epic: "nodejs-basics", feature: "tasks", owner: "@team-platform", tags: ["api"] });
+describe("SqlTaskRepository", () => {
+  meta({ feature: "api", owner: "@team-platform", tags: ["unit"] });
 
   it("destroys the client when ROLLBACK fails instead of pooling it", async () => {
     await testCase("NB-949", "a broken connection never goes back to the pool");

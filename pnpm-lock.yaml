@@ -956,6 +956,9 @@ importers:
 
   packages/testing:
     dependencies:
+      '@grpc/grpc-js':
+        specifier: ^1.14.5
+        version: 1.14.6
       '@opentelemetry/api':
         specifier: 1.9.1
         version: 1.9.1

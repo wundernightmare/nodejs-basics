@@ -35,7 +35,7 @@ export const METRIC_REGISTRY: readonly MetricEntry[] = [
     labels: ["method", "route"],
     description: "HTTP request latency in seconds, by method and route template.",
     watch:
-      "p99 rising: requests slow down — the trace of a slow one (Jaeger) names the slow dependency.",
+      "p99 rising: requests slow down — the trace of a slow one (VictoriaTraces) names the slow dependency.",
     source: "packages/observability",
   },
   {

@@ -1,4 +1,4 @@
-/** Test the shipped collector image and config against real Jaeger; startup refusal fails. */
+/** Test the shipped collector image and config against real VictoriaTraces; startup refusal fails. */
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -18,7 +18,7 @@ export const OBSERVABILITY_COMPOSE_PATH = `${ROOT}docker/observability.yml`;
 
 /** The images of this fixture — the ones docker/observability.yml runs. */
 export const COLLECTOR_IMAGE = "otel/opentelemetry-collector-contrib:0.162.0";
-export const JAEGER_IMAGE = "jaegertracing/jaeger:2.21.0";
+export const VICTORIA_TRACES_IMAGE = "victoriametrics/victoria-traces:v0.13.0";
 
 const LABELS = { "nodejs-basics.role": "integration-test" };
 const HOST_GATEWAY = [{ host: "host.docker.internal", ipAddress: "host-gateway" }];
@@ -61,87 +61,64 @@ export interface StoredTrace {
   spans: StoredSpan[];
 }
 
-interface OtlpValue {
-  stringValue?: string;
-  intValue?: string | number;
-  doubleValue?: number;
-  boolValue?: boolean;
-}
-
-interface OtlpAttribute {
+interface V1Tag {
   key: string;
-  value?: OtlpValue;
+  value: unknown;
 }
 
-interface OtlpSpan {
-  traceId: string;
-  spanId?: string;
-  parentSpanId?: string;
-  name: string;
-  traceState?: string;
-  attributes?: OtlpAttribute[];
-  events?: Array<{ name?: string }>;
+interface V1Span {
+  traceID: string;
+  spanID: string;
+  operationName: string;
+  processID: string;
+  references?: Array<{ refType: string; spanID: string }>;
+  tags?: V1Tag[];
+  logs?: Array<{ fields?: V1Tag[] }>;
 }
 
-/** One chunk of Jaeger's /api/v3/traces stream: OTLP/JSON. */
-interface TracesChunk {
-  result?: {
-    resourceSpans?: Array<{
-      resource?: { attributes?: OtlpAttribute[] };
-      scopeSpans?: Array<{ spans?: OtlpSpan[] }>;
-    }>;
-  };
+interface V1Trace {
+  traceID: string;
+  processes: Record<string, { serviceName: string }>;
+  spans: V1Span[];
 }
 
-function unwrap(attributes: OtlpAttribute[] | undefined): Record<string, unknown> {
+function attributesOf(fields: V1Tag[] | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const { key, value } of attributes ?? []) {
-    out[key] =
-      value?.stringValue ??
-      (value?.intValue === undefined ? undefined : Number(value.intValue)) ??
-      value?.doubleValue ??
-      value?.boolValue;
+  for (const { key, value } of fields ?? []) {
+    if (value === "true") out[key] = true;
+    else if (value === "false") out[key] = false;
+    else if (typeof value === "string" && /^-?\d+(?:\.\d+)?$/u.test(value))
+      out[key] = Number(value);
+    else out[key] = value;
   }
   return out;
 }
 
-/** An id as a span context has it: Jaeger answers in hex, OTLP/JSON proper would be base64. */
-function hexId(id: string | undefined): string {
-  if (id === undefined || id === "") return "";
-  return /^[0-9a-f]+$/iu.test(id) ? id.toLowerCase() : Buffer.from(id, "base64").toString("hex");
-}
-
-/** The traces in the chunks of one answer of /api/v3/traces. */
+/** The traces in the data array of the Jaeger-compatible v1 API. */
 function parseTraces(body: string): StoredTrace[] {
-  const byTrace = new Map<string, StoredSpan[]>();
-  for (const line of body.split("\n")) {
-    if (line.trim() === "") continue;
-    const chunk = JSON.parse(line) as TracesChunk;
-    for (const resource of chunk.result?.resourceSpans ?? []) {
-      const serviceName = unwrap(resource.resource?.attributes)["service.name"];
-      const service = typeof serviceName === "string" ? serviceName : "";
-      for (const scope of resource.scopeSpans ?? []) {
-        for (const span of scope.spans ?? []) {
-          const traceID = hexId(span.traceId);
-          const spans = byTrace.get(traceID) ?? [];
-          spans.push({
-            operationName: span.name,
-            spanId: hexId(span.spanId),
-            parentSpanId: hexId(span.parentSpanId),
-            service,
-            attributes: unwrap(span.attributes),
-            events: (span.events ?? []).map((e) => e.name ?? ""),
-            traceState: span.traceState ?? "",
-          });
-          byTrace.set(traceID, spans);
-        }
-      }
-    }
-  }
-  return [...byTrace].map(([traceID, spans]) => ({ traceID, spans }));
+  const answer = JSON.parse(body) as { data?: V1Trace[] };
+  return (answer.data ?? []).map((trace) => ({
+    traceID: trace.traceID.toLowerCase(),
+    spans: trace.spans.map((span) => {
+      const attributes = attributesOf(span.tags);
+      return {
+        operationName: span.operationName,
+        spanId: span.spanID.toLowerCase(),
+        parentSpanId:
+          span.references?.find((r) => r.refType === "CHILD_OF")?.spanID.toLowerCase() ?? "",
+        service: trace.processes[span.processID]?.serviceName ?? "",
+        attributes,
+        events: (span.logs ?? []).map(
+          (log) => log.fields?.find((field) => field.key === "event")?.value ?? "",
+        ) as string[],
+        traceState:
+          typeof attributes["w3c.tracestate"] === "string" ? attributes["w3c.tracestate"] : "",
+      };
+    }),
+  }));
 }
 
-export interface Jaeger {
+export interface VictoriaTraces {
   /** The host port of its OTLP/gRPC receiver — where a collector exports to. */
   readonly otlpPort: number;
   /** Every trace of `service` it has stored. */
@@ -151,34 +128,33 @@ export interface Jaeger {
   stop(): Promise<void>;
 }
 
-export async function startJaeger(): Promise<Jaeger> {
-  const container = await new GenericContainer(`${DOCKER_HUB}/${JAEGER_IMAGE}`)
-    .withExposedPorts(4317, 16686)
+export async function startVictoriaTraces(): Promise<VictoriaTraces> {
+  const container = await new GenericContainer(`${DOCKER_HUB}/${VICTORIA_TRACES_IMAGE}`)
+    .withCommand([
+      "-storageDataPath=/tmp/victoria-traces-data",
+      "-otlpGRPCListenAddr=:4317",
+      "-insert.indexFlushInterval=1s",
+      "-search.latencyOffset=1s",
+    ])
+    .withExposedPorts(4317, 10428)
     .withLabels(LABELS)
-    .withWaitStrategy(Wait.forHttp("/", 16686))
+    .withWaitStrategy(Wait.forHttp("/", 10428))
     .withStartupTimeout(90_000)
     .start();
-  const query = `http://${container.getHost()}:${container.getMappedPort(16686)}`;
+  const query = `http://${container.getHost()}:${container.getMappedPort(10428)}/select/jaeger`;
   return {
     otlpPort: container.getMappedPort(4317),
     async traces(service) {
-      const now = Date.now();
-      const params = new URLSearchParams({
-        "query.service_name": service,
-        "query.start_time_min": new Date(now - 3_600_000).toISOString(),
-        "query.start_time_max": new Date(now + 60_000).toISOString(),
-        "query.search_depth": "10000",
-      });
-      // A stream of OTLP/JSON chunks; 404 when it holds nothing for the service.
-      const res = await fetch(`${query}/api/v3/traces?${params.toString()}`);
+      const params = new URLSearchParams({ service, limit: "1000" });
+      const res = await fetch(`${query}/api/traces?${params.toString()}`);
       if (res.status === 404) return [];
-      if (!res.ok) throw new Error(`jaeger: ${res.status} ${await res.text()}`);
+      if (!res.ok) throw new Error(`victoria-traces: ${res.status} ${await res.text()}`);
       return parseTraces(await res.text());
     },
     async trace(traceId) {
-      const res = await fetch(`${query}/api/v3/traces/${traceId}`);
+      const res = await fetch(`${query}/api/traces/${traceId}`);
       if (res.status === 404) return [];
-      if (!res.ok) throw new Error(`jaeger: ${res.status} ${await res.text()}`);
+      if (!res.ok) throw new Error(`victoria-traces: ${res.status} ${await res.text()}`);
       return parseTraces(await res.text()).flatMap((t) => t.spans);
     },
     async stop() {
@@ -201,7 +177,7 @@ export interface CollectorOptions {
 }
 
 export async function startCollector(
-  jaeger: Jaeger,
+  traces: VictoriaTraces,
   options: CollectorOptions,
 ): Promise<Collector> {
   const config = await readFile(COLLECTOR_CONFIG_PATH, "utf8");
@@ -217,7 +193,7 @@ export async function startCollector(
         OTEL_TAIL_DECISION_WAIT: options.decisionWait ?? "1s",
         OTEL_TAIL_SAMPLING_PERCENTAGE: String(options.baselinePercent),
         // Through the host: no container network needed.
-        OTEL_COLLECTOR_TRACES_ENDPOINT: `host.docker.internal:${jaeger.otlpPort}`,
+        OTEL_COLLECTOR_TRACES_ENDPOINT: `host.docker.internal:${traces.otlpPort}`,
       })
       .withExtraHosts(HOST_GATEWAY)
       .withExposedPorts(4317, 13133)

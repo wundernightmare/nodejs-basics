@@ -8,7 +8,7 @@ import {
 } from "@opentelemetry/sdk-trace-base";
 import { describe, expect, it } from "vitest";
 
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { traceSampler } from "../trace-sampler.js";
 
@@ -41,6 +41,7 @@ function service(options: Partial<RetroOptions> = {}, ratio = "0") {
 }
 
 describe("RetroProcessor", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("exports an unsampled trace once it is triggered: what ended before, and what ends after", async () => {
     await testCase("NB-1356", "Retroactive sampling: a trigger exports the whole unsampled trace");
     const { retro, tracer, child, exported, spans } = service();
@@ -81,7 +82,8 @@ describe("RetroProcessor", () => {
     expect(root.spanContext().traceFlags).toBe(TraceFlags.NONE);
   });
 
-  it("passes a sampled span straight on and keeps nothing of it", () => {
+  it("passes a sampled span straight on and keeps nothing of it", async () => {
+    await testCase("NB-2149", "RetroProcessor");
     const { retro, tracer, exported } = service({}, "1");
     tracer.startSpan("sampled").end();
     expect(exported()).toEqual(["sampled"]);
@@ -142,7 +144,8 @@ describe("RetroProcessor", () => {
     });
   });
 
-  it("does not keep a span that outgrows a shard, whatever its text is made of", () => {
+  it("does not keep a span that outgrows a shard, whatever its text is made of", async () => {
+    await testCase("NB-2150", "RetroProcessor");
     const { retro, tracer, exported } = service({ capacityBytes: 2_000, shards: 1 });
     const big = (name: string, text: string): string => {
       const span = tracer.startSpan(name);
@@ -161,7 +164,8 @@ describe("RetroProcessor", () => {
     expect(retro.usage().bytes).toBe(0);
   });
 
-  it("keeps a span that fills a shard to the byte, and not one byte more", () => {
+  it("keeps a span that fills a shard to the byte, and not one byte more", async () => {
+    await testCase("NB-2151", "RetroProcessor");
     const spans: ReadableSpan[] = [];
     const provider = new BasicTracerProvider({
       sampler: traceSampler({ ratio: "0", recordUnsampled: true }),
@@ -201,7 +205,8 @@ describe("RetroProcessor", () => {
     expect(short.usage()).toMatchObject({ spans: 0, bytes: 0, kept: 0, evicted: 1 });
   });
 
-  it("measures the horizon by the end times of the spans, to the millisecond", () => {
+  it("measures the horizon by the end times of the spans, to the millisecond", async () => {
+    await testCase("NB-2152", "RetroProcessor");
     const { retro, tracer } = service({ shards: 1 });
     const at = Date.UTC(2026, 0, 1);
     tracer.startSpan("older", { startTime: at }).end(at + 250);
@@ -209,7 +214,8 @@ describe("RetroProcessor", () => {
     expect(retro.usage().horizonSeconds).toBe(0.75);
   });
 
-  it("counts a span it cannot encode and goes on", () => {
+  it("counts a span it cannot encode and goes on", async () => {
+    await testCase("NB-2153", "RetroProcessor");
     const { retro, tracer, exported } = service();
     const good = tracer.startSpan("good");
     good.end();
@@ -241,6 +247,7 @@ describe("RetroProcessor", () => {
   });
 
   it("forwards the lifecycle to the processor behind it", async () => {
+    await testCase("NB-2154", "RetroProcessor");
     const calls: string[] = [];
     const retro = new RetroProcessor(
       {

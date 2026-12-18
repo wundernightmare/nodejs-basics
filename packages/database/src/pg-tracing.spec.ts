@@ -38,10 +38,9 @@ function fakeClient(reply: unknown = { rows: [] }): PoolClient {
 
 describe("pg tracing", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "tracing",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["database", "tracing", "unit"],
+    tags: ["unit"],
   });
 
   beforeEach(() => {

@@ -1698,16 +1698,15 @@ const REGISTRY = [
   },
 
   {
-    key: "OTEL_TRACES_TRUST_REMOTE_PARENT",
+    key: "OTEL_TRACES_REDRAW_REMOTE_PARENT",
     type: "bool",
     required: false,
-    default: "true",
+    default: "false",
     description:
-      "Whether the sampled flag of a caller's traceparent decides for this service. true: a " +
-      "sampled caller keeps its trace whole through it. Set false on the internet-facing " +
-      "edge: there a client could otherwise have all its requests traced (and, with the " +
-      "debug mark in tracestate, logged at debug) — the decision is drawn afresh at " +
-      "OTEL_TRACES_SAMPLER_RATIO and the client's tracestate is dropped; the trace id is kept.",
+      "Whether to ignore the sampled flag of a remote caller's traceparent and draw a new " +
+      "decision at OTEL_TRACES_SAMPLER_RATIO, dropping the caller's tracestate but keeping " +
+      "its trace id. Set true on the internet-facing edge so a client cannot force tracing " +
+      "or debug logging. The default follows the parent's decision and keeps internal traces whole.",
     usedIn: ["observability"],
   },
 

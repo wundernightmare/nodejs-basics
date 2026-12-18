@@ -3,7 +3,7 @@ import { inspect } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { Secret } from "./secret.js";
 
@@ -11,6 +11,7 @@ const VALUE = "s3cr3t-token-value";
 const FINGERPRINT = createHash("sha256").update(VALUE).digest("hex").slice(0, 8);
 
 describe("Secret", () => {
+  meta({ feature: "security", owner: "@team-platform", tags: ["unit"] });
   it("is reached through expose() only", async () => {
     await testCase("NB-1168", "Secret: expose() is the one way to the value");
     const secret = Secret.of(VALUE);
@@ -63,7 +64,7 @@ describe("Secret", () => {
   });
 
   it("wraps once", async () => {
-    await testCase("NB-1168", "Secret: expose() is the one way to the value");
+    await testCase("NB-2059", "Secret: expose() is the one way to the value");
     const secret = Secret.of(VALUE);
     expect(Secret.of(secret)).toBe(secret);
     expect(Secret.of(" padded ").expose()).toBe(" padded ");

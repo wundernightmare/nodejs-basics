@@ -85,10 +85,9 @@ function setup(env: Record<string, string> = {}) {
 
 describe("IdempotencyInterceptor", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "idempotency",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["idempotency", "unit"],
+    tags: ["unit"],
   });
 
   it("caches for 24 h by default", async () => {

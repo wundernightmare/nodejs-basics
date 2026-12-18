@@ -3,7 +3,15 @@ import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { Secret } from "@base/common";
-import { integration, meta, proxied, S3_TEST_CREDENTIALS, testCase, unique } from "@base/testing";
+import {
+  integration,
+  meta,
+  proxied,
+  S3_TEST_CREDENTIALS,
+  testCase,
+  testTags,
+  unique,
+} from "@base/testing";
 import type { ServiceProxy } from "@base/testing";
 
 import { MIN_PART_BYTES, type S3Config } from "./s3-config.js";
@@ -14,10 +22,9 @@ const infra = integration("s3", "toxiproxy");
 
 describe.skipIf(infra.skip)("S3Store (integration, chaos)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "s3",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["s3", "chaos", "integration"],
+    tags: ["integration"],
   });
 
   const bucket = unique("s3").replaceAll("_", "-");
@@ -119,6 +126,7 @@ describe.skipIf(infra.skip)("S3Store (integration, chaos)", () => {
 
   it("the store is down: a call fails within its deadline", async () => {
     await testCase("NB-1224", "S3 unreachable: every call is bounded");
+    await testTags("chaos");
     const down = connect({ endpoint: proxy.url, opTimeoutMs: 1_000, maxAttempts: 2 });
     await proxy.down();
     const started = Date.now();
@@ -129,6 +137,7 @@ describe.skipIf(infra.skip)("S3Store (integration, chaos)", () => {
 
   it("the store stops answering: a call ends at its deadline", async () => {
     await testCase("NB-1225", "S3 silent: a call ends at its own deadline");
+    await testTags("chaos");
     const silent = connect({ endpoint: proxy.url, opTimeoutMs: 400, transferTimeoutMs: 400 });
     await silent.put("chaos/silent", "x");
     await proxy.toxic("timeout", { timeout: 0 });
@@ -154,6 +163,7 @@ describe.skipIf(infra.skip)("S3Store (integration, chaos)", () => {
 
   it("a reply cut short is an error, not a short object", async () => {
     await testCase("NB-1226", "S3 reply truncated: get fails instead of returning a short body");
+    await testTags("chaos");
     const key = "chaos/cut.bin";
     await store.put(key, randomBytes(256 * 1024));
     const cut = connect({ endpoint: proxy.url, transferTimeoutMs: 2_000, maxAttempts: 1 });

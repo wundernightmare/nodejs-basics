@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { AfterCommitError, PgUnitOfWork, TxOptionsError } from "./pg-unit-of-work.service.js";
 import { afterCommit, currentTransaction } from "./transaction.storage.js";
@@ -36,6 +36,7 @@ async function exec(sql: string): Promise<void> {
 }
 
 describe("PgUnitOfWork — options", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("opens the transaction at the requested isolation level", async () => {
     await testCase("NB-1128", "unit of work: isolation level");
     const { pool, sent } = fakePool();
@@ -71,7 +72,7 @@ describe("PgUnitOfWork — options", () => {
   });
 
   it("gives up after `retries`, and does not retry other errors or without the option", async () => {
-    await testCase("NB-1129", "unit of work: retry on serialization failure and deadlock");
+    await testCase("NB-2060", "unit of work: retry on serialization failure and deadlock");
     const exhausted = fakePool([{ sql: /^W$/u, code: "40001", times: 9 }]);
     await expect(
       new PgUnitOfWork(exhausted.pool).runInTransaction(() => exec("W"), { retries: 1 }),
@@ -153,6 +154,7 @@ describe("PgUnitOfWork — options", () => {
 });
 
 describe("afterCommit", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("runs at once outside a unit of work", async () => {
     await testCase("NB-1132", "afterCommit: after the outermost commit, never after a rollback");
     const ran: string[] = [];
@@ -163,7 +165,7 @@ describe("afterCommit", () => {
   });
 
   it("runs after the outermost commit, in order, outside the transaction", async () => {
-    await testCase("NB-1132", "afterCommit: after the outermost commit, never after a rollback");
+    await testCase("NB-2061", "afterCommit: after the outermost commit, never after a rollback");
     const { pool, sent } = fakePool();
     const uow = new PgUnitOfWork(pool);
     const order: string[] = [];
@@ -183,7 +185,7 @@ describe("afterCommit", () => {
   });
 
   it("does not run for a transaction that rolled back, nor for a rolled-back savepoint", async () => {
-    await testCase("NB-1132", "afterCommit: after the outermost commit, never after a rollback");
+    await testCase("NB-2062", "afterCommit: after the outermost commit, never after a rollback");
     const { pool } = fakePool();
     const uow = new PgUnitOfWork(pool);
     const ran: string[] = [];

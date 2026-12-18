@@ -11,7 +11,7 @@ import { TaskEventsProcessor } from "./task-events.processor.js";
 const appLogger = new AppLogger(pinoLogger.child({}, { level: "silent" }));
 
 describe("TaskEventsProcessor", () => {
-  meta({ epic: "nodejs-basics", feature: "worker", owner: "@team-platform", tags: ["worker"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
 
   it("is not ready while its job backend does not answer", async () => {
     await testCase("NB-983", "a worker that cannot process jobs is taken out of rotation");

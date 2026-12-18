@@ -6,15 +6,14 @@ import { createTasksClient } from "./client.js";
 
 describe("createTasksClient", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "contracts",
+    feature: "api",
     owner: "@team-platform",
-    tags: ["contracts", "client", "unit"],
+    tags: ["unit"],
   });
 
   it("builds requests from the contract and types the answers by status", async () => {
     await testCase(
-      "NB-741",
+      "NB-2015",
       "path params, body and base URL reach the transport; 404 lands in `error`",
     );
     const seen: Request[] = [];

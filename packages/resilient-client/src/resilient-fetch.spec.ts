@@ -19,10 +19,9 @@ function client(pool: MockPool): ResilientClient {
 
 describe("resilientFetch", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "resilient-client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["http", "client", "unit"],
+    tags: ["unit"],
   });
 
   let agent: MockAgent;
@@ -32,7 +31,7 @@ describe("resilientFetch", () => {
 
   it("sends a fetch Request through the client, with the request id and the budget", async () => {
     await testCase(
-      "NB-731",
+      "NB-2008",
       "method, path + query, body and headers arrive; propagation headers added",
     );
     agent = new MockAgent();
@@ -69,7 +68,7 @@ describe("resilientFetch", () => {
   });
 
   it("hands a 4xx back as a response for the caller to read", async () => {
-    await testCase("NB-732", "404 problem → Response, not an OutboundError (passthrough4xx)");
+    await testCase("NB-2009", "404 problem → Response, not an OutboundError (passthrough4xx)");
     agent = new MockAgent();
     agent.disableNetConnect();
     const pool = agent.get(BASE) as MockPool;

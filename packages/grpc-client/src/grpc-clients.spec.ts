@@ -88,10 +88,9 @@ async function until(predicate: () => boolean): Promise<void> {
 
 describe("GrpcClients", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "grpc-client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["grpc", "client", "unit"],
+    tags: ["unit"],
   });
 
   /** What the server does with the next unary call; a test replaces it. */

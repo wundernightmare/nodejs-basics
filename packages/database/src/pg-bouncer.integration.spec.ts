@@ -23,10 +23,9 @@ const NO_SESSION_TIMEOUTS = {
 
 describe.skipIf(infra.skip)("Postgres behind PgBouncer (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "database",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["database", "pgbouncer", "integration"],
+    tags: ["integration"],
   });
 
   const table = unique("bnc");

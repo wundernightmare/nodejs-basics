@@ -25,10 +25,9 @@ async function trip(b: DependencyCircuitBreaker, times: number): Promise<void> {
 
 describe("buildCircuitBreaker", () => {
   meta({
-    epic: "nodejs-basics",
     feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilience", "unit"],
+    tags: ["unit"],
   });
 
   it("returns the library defaults when nothing is set — dev path", async () => {
@@ -83,10 +82,9 @@ describe("buildCircuitBreaker", () => {
 
 describe("DependencyCircuitBreaker", () => {
   meta({
-    epic: "nodejs-basics",
     feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilience", "unit"],
+    tags: ["unit"],
   });
 
   const breakers: DependencyCircuitBreaker[] = [];

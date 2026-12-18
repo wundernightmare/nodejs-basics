@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 // A Session whose first connect() throws (no inspector), then works.
 const connect = vi.fn<() => void>();
@@ -21,6 +21,7 @@ afterEach(() => {
 });
 
 describe("captureCpuProfile", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("a failed connect releases the one-profile lock", async () => {
     await testCase("NB-1032", "an inspector error is not a 409 forever");
     connect.mockImplementationOnce(() => {

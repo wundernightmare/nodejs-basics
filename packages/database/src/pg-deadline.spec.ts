@@ -31,10 +31,9 @@ function guardedClient(reply: unknown = { rows: [] }): { client: PoolClient; sen
 
 describe("pg deadline", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "deadlines",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["database", "deadline", "unit"],
+    tags: ["unit"],
   });
 
   it("sends nothing once the budget is spent, and passes through without one", async () => {

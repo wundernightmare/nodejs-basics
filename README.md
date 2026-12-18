@@ -92,7 +92,7 @@ loopback or `ADMIN_INSECURE=true`, which `just dev` and `docker/stack.yml` set
 Optional observability stack:
 
 ```sh
-just obs                           # Jaeger :16686, Prometheus :9090, Grafana :3001
+just obs                           # VictoriaMetrics :9095, VictoriaTraces :10428, Grafana :3001
 ```
 
 ### The whole thing in containers (api + worker)
@@ -471,9 +471,9 @@ grpc.close(); // on shutdown, after whatever makes the calls has stopped
   private trust store; `waitForReady` requires a positive `timeoutMs`. The
   service config comes from here only (a DNS TXT one is ignored). The keys are golang-basics'
   `grpcx` YAML in camelCase and milliseconds; the breaker differs where
-  opossum does (`>` instead of `≥`, one probe, no transitions counter).
+  opossum does (`>` instead of `≥`, one probe).
 - **Against real servers** — `grpc-clients.integration.spec.ts` runs the
-  scenarios of golang-basics' `grpcx/integration` one for one: Jaeger as the
+  scenarios of golang-basics' `grpcx/integration` one for one: a local OTLP/query
   gRPC server (unary and server-streaming, cleartext / TLS / TLS 1.3 only /
   mutual TLS / an expired certificate), Caddy as an HTTP gateway answering
   instead of the service, PostgreSQL at a gRPC address, and Toxiproxy in
@@ -1119,10 +1119,10 @@ caller's decision, so a trace is whole or absent
 that rule — the same three as in golang-basics' `otelx`:
 
 - **The public edge does not take the client's word.** With
-  `OTEL_TRACES_TRUST_REMOTE_PARENT=false` the sampled flag of an incoming
+  `OTEL_TRACES_REDRAW_REMOTE_PARENT=true` the sampled flag of an incoming
   `traceparent` is not followed (the decision is drawn afresh at the ratio,
   from an id the client did not choose) and its `tracestate` is dropped; the
-  trace id is kept, so a caller still finds its request. Leave it `true`
+  trace id is kept, so a caller still finds its request. Leave it `false`
   (the default) on services only your own services call.
 - **A debug trace.** A request with a valid `X-Debug-Token` is sampled
   whatever the ratio, and its `tracestate` gets the mark `dbg=1`. The mark
@@ -1169,11 +1169,11 @@ come with it:
    each replica decides on a fragment.
 
 `packages/observability/src/tail-sampling.integration.spec.ts` runs that very
-file in a real collector in front of a real Jaeger and asserts each policy —
+file in a real collector in front of VictoriaTraces and asserts each policy —
 and that the collector accepts the configuration at all.
 `retro-sampling.integration.spec.ts` does the same for the three rules above:
-real HTTP services at ratio 0 behind that collector, asserted on what Jaeger
-stored and on the log lines the services wrote.
+real HTTP services at ratio 0 behind that collector, asserted on what
+VictoriaTraces stored and on the log lines the services wrote.
 
 Tail sampling and retroactive sampling answer the same question — "keep the
 traces that turned out to matter" — at different prices. Tail sampling sees
@@ -1203,22 +1203,27 @@ Default credentials: `app` / `app` for postgres. **Change before deploying.**
 
 ## Observability stack (`docker/observability.yml`)
 
-| Service        | Image                                          | Port  |
-| -------------- | ---------------------------------------------- | ----- |
-| Jaeger v2      | `jaegertracing/jaeger:2.21.0`                  | 16686 |
-| Prometheus     | `prom/prometheus:v3.15.0`                      | 9090  |
-| Grafana        | `grafana/grafana:12.4.12`                      | 3001  |
-| OTel Collector | `otel/opentelemetry-collector-contrib:0.162.0` | 4317  |
+| Service         | Image                                          | Port   |
+| --------------- | ---------------------------------------------- | ------ |
+| VictoriaTraces  | `victoriametrics/victoria-traces:v0.13.0`      | 10428  |
+| VictoriaMetrics | `victoriametrics/victoria-metrics:v1.136.0`    | 9095   |
+| VictoriaLogs    | `victoriametrics/victoria-logs:v1.54.0`        | 9428   |
+| vmalert         | `victoriametrics/vmalert:v1.136.0`             | 8880   |
+| Fluent Bit      | `fluent/fluent-bit:4.0.5`                      | —      |
+| Grafana         | `grafana/grafana:13.2.6`                       | 3001   |
+| OTel Collector  | `otel/opentelemetry-collector-contrib:0.162.0` | 4317/8 |
 
 Images are pulled through `${DOCKER_HUB}` (default `docker.io`, see
 `.env.example`), like everything else in the repo.
 
 Bring up only when you want traces/metrics locally. The apps export without
-it — Prometheus is just unscraped, traces are dropped.
+it — VictoriaMetrics is just unscraped, traces are dropped. Grafana is the
+single UI for metrics, traces and logs. `just obs` selects Docker's json-file
+logs or journald automatically, including on rootless Podman.
 
-- **Metrics**: Prometheus scrapes the admin `/metrics` of the api (host 9091)
+- **Metrics**: VictoriaMetrics scrapes the admin `/metrics` of the api (host 9091)
   and the worker (host 9093) — the same ports under `just dev` and
-  `just stack-up` — and the broker's `/public_metrics`, and evaluates
+  `just stack-up` — and the broker's `/public_metrics`; vmalert evaluates
   `docker/prometheus/rules.yml`. What each metric is:
   [Metrics](#metrics) below; the dashboards: [Dashboards](#dashboards).
 - **Back-pressure**: `KafkaProducerService.send()` fails only with a
@@ -1297,7 +1302,7 @@ only by bounded labels (per instance only on the runtime dashboard), ratios
 never divide by zero, and the threshold lines are the alerts' thresholds.
 No exemplars: the OTel Prometheus exporter does not emit them, so the
 latency panels cannot link to a trace; find the trace from the logs
-(`trace.id` on every line) or in Jaeger by route.
+(`trace.id` on every line) or in VictoriaTraces by route.
 
 ### How spans are made
 
@@ -1349,10 +1354,12 @@ it (the e2e harness waits for `/readyz`), it does not assert it again.
 
 ### Harness: `@base/testing`
 
-- `meta({ epic, feature, owner, tags })` at the top of a `describe` labels
-  every test in it; `await testCase("NB-101", "story")` inside a test binds it
-  to its TestOps case (Allure id, story, TMS link). Sample values — see
-  [TestOps metadata](#testops-metadata).
+- `meta({ feature, owner, tags })` at the top of a `describe` labels every test
+  in it; `await testCase("NB-101", "task lifecycle")` binds the test to its
+  TestOps case id and TMS link and groups it under an optional Story. Related
+  tests may share the Story, never the case id. The closed metadata catalog is
+  [TESTING.md](TESTING.md). Use `await testTags("chaos")` after `testCase()` when
+  only some tests in a suite inject faults.
 - `integration("postgres", "valkey")` is the layer switch: it reads the same
   env the app reads (`DATABASE_URL`, `VALKEY_URL`, `KAFKA_BROKERS`), **skips**
   the suite locally when a service is unset (`describe.skipIf(infra.skip)`)
@@ -1426,18 +1433,17 @@ single-file HTML report (`allure-report` job; locally `just allure-report`,
 `scripts/allure-meta.sh` adds [`allure/categories.json`](allure/categories.json)
 (how failures are bucketed: product defect / test defect / infrastructure /
 flaky / skipped) and an `executor.json` (which CI run, linked) before the
-report is generated. Tags name the package and the layer (`cache`,
-`integration`, `e2e`), so the report can be sliced by either.
+report is generated. Features group behavior domains; Tags mark layers and
+special characteristics, so the report can be filtered consistently.
 
 ### TestOps metadata
 
-Every suite carries an epic / feature / owner, every test an id and a story;
-the id becomes a TMS link through the `links.tms.urlTemplate` in the vitest
-and Playwright configs. The values in this repo are **samples** —
-`nodejs-basics`, `@team-platform`, `NB-<n>`, `*.example.internal` — whose
-shape is the point; replace them with your TestOps tree. One rule survives
-the replacement: an id appears in exactly one test, and a test without an id
-is not in the test plan.
+Every suite carries one Feature and an owner, every test a stable id linked
+through `links.tms.urlTemplate`. [TESTING.md](TESTING.md) defines the allowed
+Features and Tags; Epic is not used, while an optional Story groups related
+scenarios within a Feature. Replace the sample owner, case ids, Story names and
+link hosts with your TestOps values. Parameterized variants of one test share
+an id; distinct test definitions do not.
 
 ### Coverage: one number, three layers
 
@@ -1769,7 +1775,7 @@ block a change:
 | `just clean`                           | drop build output, coverage, reports (not committed contracts) |
 | `pnpm clean`                           | pnpm built-in: remove every `node_modules` (full reinstall)    |
 | `just deps`                            | docker compose up postgres/valkey/kafka                        |
-| `just obs`                             | docker compose up Jaeger/Prometheus/Grafana                    |
+| `just obs`                             | docker compose up VictoriaMetrics/VictoriaLogs/VictoriaTraces/Grafana |
 | `just dev` / `dev-worker`              | vite build --watch + restart after each build                  |
 | `just build-watch <app>`               | rebuild an app bundle on change, no process                    |
 | `just test-watch[-integration]`        | vitest watch, unit / integration project                       |

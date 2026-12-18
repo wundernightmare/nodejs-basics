@@ -1,7 +1,7 @@
 import { Redis as Valkey } from "iovalkey";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { integration, meta, proxied, testCase, unique } from "@base/testing";
+import { integration, meta, proxied, testCase, testTags, unique } from "@base/testing";
 import type { ServiceProxy } from "@base/testing";
 
 import { parseEnvelope, TierCache, type TierCacheConfig } from "./tier-cache.js";
@@ -28,10 +28,9 @@ const READ_BOUND_MS = 2_000;
 
 describe.skipIf(infra.skip)("TierCache (integration, chaos)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "cache",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["cache", "chaos", "integration"],
+    tags: ["integration"],
   });
 
   let proxy: ServiceProxy;
@@ -219,6 +218,7 @@ describe.skipIf(infra.skip)("TierCache (integration, chaos)", () => {
 
   it("Valkey down: every read answers from the source, in bounded time, then L2 is skipped", async () => {
     await testCase("NB-1198", "Valkey unreachable: the tier cache degrades to L1 and the loader");
+    await testTags("chaos");
     const name = cacheName();
     const rows = new Map(Array.from({ length: 20 }, (_, i) => [`k${i}`, 1] as const));
     const { cache, loads } = await process_(proxy.url, name, rows, { breakerThreshold: 3 });
@@ -242,6 +242,7 @@ describe.skipIf(infra.skip)("TierCache (integration, chaos)", () => {
     ["slow", "latency", { latency: 1_000 }],
   ] as const)("Valkey %s: reads stay correct and bounded", async (_label, toxic, attributes) => {
     await testCase("NB-1199", "Valkey misbehaving: tier cache reads stay correct and bounded");
+    await testTags("chaos");
     const name = cacheName();
     const rows = new Map(Array.from({ length: 8 }, (_, i) => [`k${i}`, 1] as const));
     const { cache } = await process_(proxy.url, name, rows, { breakerThreshold: 2 });
@@ -256,6 +257,7 @@ describe.skipIf(infra.skip)("TierCache (integration, chaos)", () => {
 
   it("uses L2 again once Valkey is back", async () => {
     await testCase("NB-1200", "tier cache recovers L2 after a Valkey outage");
+    await testTags("chaos");
     const name = cacheName();
     const rows = new Map<string, number>();
     const { cache } = await process_(proxy.url, name, rows, {
@@ -288,6 +290,7 @@ describe.skipIf(infra.skip)("TierCache (integration, chaos)", () => {
 
   it("a subscription that was cut empties L1 when it is back", async () => {
     await testCase("NB-1201", "tier cache: a re-established subscription empties L1");
+    await testTags("chaos");
     const name = cacheName();
     const rows = new Map([["k", 1]]);
     const { cache, loads } = await process_(proxy.url, name, rows);

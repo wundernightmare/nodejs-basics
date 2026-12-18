@@ -48,6 +48,8 @@ high-signal, easy-to-miss bits.
   `exactOptionalPropertyTypes` (an optional field the caller may pass as
   `undefined` says `?: T | undefined`), `noPropertyAccessFromIndexSignature`
   and `noImplicitReturns` — specs included, no relaxed test tsconfig.
+- **Test names and Allure metadata** follow [TESTING.md](TESTING.md): one
+  Feature per suite and a closed set of Tags.
 - **Tests** are vitest with ONE root `vitest.config.ts` and two projects:
   `unit` (`*.spec.ts`, `pnpm test`) and `integration` (`*.integration.spec.ts`,
   `pnpm test:integration`, real services via `DATABASE_URL` / `VALKEY_URL` /
@@ -63,7 +65,8 @@ high-signal, easy-to-miss bits.
   (`leaks.setup.ts`): close what a test starts — servers, clients, intervals —
   or the file fails; `LEAK_CHECK=trace` shows where a leaked handle was made. Import `describe`/`it`/`expect` from
   `vitest` (no globals); label suites with `meta()` and tests with
-  `testCase("NB-<n>", story)` — every test is an Allure test. `@base/*`
+  `testCase("NB-<n>", story?)` — every test is an Allure test; related tests
+  may share a Story, never an id (`pnpm check:test-metadata` enforces this). `@base/*`
   resolves to `src/` in tests through `resolve.conditions: ["source"]`.
 - **Coverage is one merged number across unit + integration + e2e**
   (`scripts/cover.mjs`, gate in `scripts/cover.config.mjs`, per-package
@@ -177,7 +180,7 @@ high-signal, easy-to-miss bits.
 - **No patching instrumentations**: in the Vite bundle every import is loaded
   before instrumentation.ts runs, so `@opentelemetry/instrumentation-pg` /
   `-nestjs-core` / `-aws-sdk` / `-ioredis`… silently do nothing (checked in
-  Jaeger). Spans come from `@fastify/otel`, `UndiciInstrumentation`
+  VictoriaTraces). Spans come from `@fastify/otel`, `UndiciInstrumentation`
   (diagnostics_channel) and explicit wrappers in the packages: `tracePgPool`
   (@base/database), `traceValkeyClient` (@base/cache),
   `KafkaProducerService.send` + `traceKafkaMessage` (@base/kafka, traceparent
@@ -222,7 +225,7 @@ high-signal, easy-to-miss bits.
   (Kafka API). Admin servers listen on 9090 in a container; on the host the
   api uses 9091 and the worker 9093 — `start:dev` passes `--admin-port` to
   scripts/dev.mjs and the stack publishes the same ports — so 9090 stays free
-  (Cockpit on Fedora, Prometheus) and `docker/prometheus/prometheus.yml`
+  (Cockpit on Fedora) and `docker/victoriametrics/scrape.yml`
   scrapes `host.docker.internal:9091/9093` in both modes.
 - **Valkey topology is selected by `VALKEY_URL`**: repeated `addr=` selects a
   cluster, `master_set=` selects Sentinel, otherwise standalone. Cluster uses
@@ -255,8 +258,8 @@ high-signal, easy-to-miss bits.
   `--config-reference` prints `(secret)`, whatever the key is called.
 - **Tail sampling** lives in `docker/otel-collector/config.yaml` (errors,
   slow, `debug.subject`, a baseline share; `OTEL_TAIL_*`), tested against a
-  real collector + Jaeger (`tail-sampling.integration.spec.ts`,
-  `startCollector` / `startJaeger` in `@base/testing`). Changing the collector
+  real collector + VictoriaTraces (`tail-sampling.integration.spec.ts`,
+  `startCollector` / `startVictoriaTraces` in `@base/testing`). Changing the collector
   image or the file means running that suite; services head-sample at 1.0.
 - **gRPC wiring passes grpc-js what it actually reads**: the service config's
   `timeout` in object form (the string form loses the fraction — "0.4s" is

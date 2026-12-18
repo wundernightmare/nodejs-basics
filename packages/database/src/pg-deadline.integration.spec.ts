@@ -13,10 +13,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("pg deadline (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "deadlines",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["database", "deadline", "integration"],
+    tags: ["integration"],
   });
 
   let pool: Pool;

@@ -2,6 +2,8 @@ import { MockAgent } from "undici";
 import type { MockPool } from "undici";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { meta, testCase } from "@base/testing";
+
 import { CachedBodyReadable, MemoryCache } from "./resilient-client.cache.js";
 import { OutboundError } from "./resilient-client.errors.js";
 import { ResilientClient } from "./resilient-client.js";
@@ -28,6 +30,7 @@ function makePool(): { agent: MockAgent; pool: MockPool } {
 }
 
 describe("ResilientClient", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   let agent: MockAgent;
   let pool: MockPool;
   let client: ResilientClient;
@@ -42,6 +45,7 @@ describe("ResilientClient", () => {
   });
 
   it("returns a 200 response", async () => {
+    await testCase("NB-2239", "ResilientClient");
     pool
       .intercept({ path: "/health", method: "GET" })
       .reply(200, JSON.stringify({ status: "ok" }), {
@@ -54,6 +58,7 @@ describe("ResilientClient", () => {
   });
 
   it("returns non-2xx success (e.g. 201)", async () => {
+    await testCase("NB-2240", "ResilientClient");
     pool.intercept({ path: "/items", method: "POST" }).reply(201, "created");
 
     const res = await client.request({ path: "/items", method: "POST" });
@@ -61,6 +66,7 @@ describe("ResilientClient", () => {
   });
 
   it("retries on 429 and succeeds on the next attempt", async () => {
+    await testCase("NB-2241", "ResilientClient");
     pool.intercept({ path: "/api", method: "GET" }).reply(429, "slow down");
     pool.intercept({ path: "/api", method: "GET" }).reply(200, "ok");
 
@@ -69,6 +75,7 @@ describe("ResilientClient", () => {
   });
 
   it("retries on 503 up to maxRetries then throws retriesExhausted", async () => {
+    await testCase("NB-2242", "ResilientClient");
     // maxRetries: 2 → 3 total attempts
     pool.intercept({ path: "/api", method: "GET" }).reply(503, "unavailable").times(3);
 
@@ -79,6 +86,7 @@ describe("ResilientClient", () => {
   });
 
   it("does not retry on 502 when custom statusCodes excludes it", async () => {
+    await testCase("NB-2243", "ResilientClient");
     const specialClient = makeClient(pool, {
       retry: { statusCodes: [429], minTimeout: 0, maxTimeout: 0 },
     });
@@ -95,6 +103,7 @@ describe("ResilientClient", () => {
   });
 
   it("throws clientError for 400", async () => {
+    await testCase("NB-2244", "ResilientClient");
     pool.intercept({ path: "/bad", method: "POST" }).reply(400, "bad request");
 
     await expect(client.request({ path: "/bad", method: "POST" })).rejects.toSatisfy(
@@ -104,6 +113,7 @@ describe("ResilientClient", () => {
   });
 
   it("throws clientError for 401", async () => {
+    await testCase("NB-2245", "ResilientClient");
     pool.intercept({ path: "/auth", method: "GET" }).reply(401, "unauthorized");
 
     await expect(client.request({ path: "/auth", method: "GET" })).rejects.toSatisfy(
@@ -112,6 +122,7 @@ describe("ResilientClient", () => {
   });
 
   it("throws serverError for a 5xx that is not a retry status (501)", async () => {
+    await testCase("NB-2246", "ResilientClient");
     pool.intercept({ path: "/fail", method: "GET" }).reply(501, "not implemented");
 
     await expect(client.request({ path: "/fail", method: "GET" })).rejects.toMatchObject({
@@ -122,6 +133,7 @@ describe("ResilientClient", () => {
   });
 
   it("opens the circuit after failures and throws circuitOpen", async () => {
+    await testCase("NB-2247", "ResilientClient");
     // volumeThreshold:1, so after one failure the breaker opens
     pool.intercept({ path: "/api", method: "GET" }).reply(503, "err").times(3);
 
@@ -140,6 +152,7 @@ describe("ResilientClient", () => {
   });
 
   it("invokes fallback when circuit is open", async () => {
+    await testCase("NB-2248", "ResilientClient");
     const syntheticResponse = {
       statusCode: 200,
       headers: {},
@@ -173,6 +186,7 @@ describe("ResilientClient", () => {
   });
 
   it("re-throws when fallback returns null", async () => {
+    await testCase("NB-2249", "ResilientClient");
     const fallback = vi.fn().mockResolvedValue(null);
     const clientWithFallback = makeClient(pool, { fallback });
     pool.intercept({ path: "/api", method: "GET" }).reply(400, "err");
@@ -182,6 +196,7 @@ describe("ResilientClient", () => {
   });
 
   it("caches GET responses and serves from cache on second call", async () => {
+    await testCase("NB-2250", "ResilientClient");
     const cache = new MemoryCache();
     const cachedClient = makeClient(pool, {
       cache: { adapter: cache, ttlSeconds: 60 },
@@ -205,6 +220,7 @@ describe("ResilientClient", () => {
   });
 
   it("does not cache POST responses", async () => {
+    await testCase("NB-2251", "ResilientClient");
     const cache = new MemoryCache();
     const cachedClient = makeClient(pool, {
       cache: { adapter: cache, ttlSeconds: 60 },
@@ -219,6 +235,7 @@ describe("ResilientClient", () => {
   });
 
   it("evicts expired cache entry and fetches fresh", async () => {
+    await testCase("NB-2252", "ResilientClient");
     const cache = new MemoryCache();
     const cachedClient = makeClient(pool, {
       cache: { adapter: cache, ttlSeconds: 1 },
@@ -245,6 +262,7 @@ describe("ResilientClient", () => {
   });
 
   it("coalesces concurrent identical GET requests into one upstream call", async () => {
+    await testCase("NB-2253", "ResilientClient");
     const coalesceClient = makeClient(pool, { coalesce: true });
 
     // Only ONE interceptor — proves only one upstream request is made
@@ -266,6 +284,7 @@ describe("ResilientClient", () => {
   });
 
   it("adds Connection: close when shortLived=true", async () => {
+    await testCase("NB-2254", "ResilientClient");
     const captureAgent = new MockAgent();
     captureAgent.disableNetConnect();
     const capturePool = captureAgent.get(BASE) as MockPool;
@@ -284,6 +303,7 @@ describe("ResilientClient", () => {
   });
 
   it("adds User-Agent header when configured", async () => {
+    await testCase("NB-2255", "ResilientClient");
     const uaAgent = new MockAgent();
     uaAgent.disableNetConnect();
     const uaPool = uaAgent.get(BASE) as MockPool;
@@ -302,6 +322,7 @@ describe("ResilientClient", () => {
   });
 
   it("forwards x-request-id via getRequestId getter when set", async () => {
+    await testCase("NB-2256", "ResilientClient");
     const reqIdAgent = new MockAgent();
     reqIdAgent.disableNetConnect();
     const reqIdPool = reqIdAgent.get(BASE) as MockPool;
@@ -321,6 +342,7 @@ describe("ResilientClient", () => {
   });
 
   it("retries on ECONNRESET and succeeds on the next attempt", async () => {
+    await testCase("NB-2257", "ResilientClient");
     const connErr = Object.assign(new Error("ECONNRESET"), { code: "ECONNRESET" });
     let attempts = 0;
     const dispatcher = {
@@ -350,6 +372,7 @@ describe("ResilientClient", () => {
   });
 
   it("throws OutboundError.network for non-retriable error codes", async () => {
+    await testCase("NB-2258", "ResilientClient");
     const unknownErr = Object.assign(new Error("DNS failed"), { code: "EAI_NONAME" });
     const dispatcher = {
       request: vi.fn().mockRejectedValue(unknownErr),
@@ -366,11 +389,13 @@ describe("ResilientClient", () => {
     );
   });
 
-  it("reports closed as initial state", () => {
+  it("reports closed as initial state", async () => {
+    await testCase("NB-2259", "ResilientClient");
     expect(client.breakerState).toBe("closed");
   });
 
   it("reports halfOpen once resetTimeout elapses after the circuit opened", async () => {
+    await testCase("NB-2260", "ResilientClient");
     pool.intercept({ path: "/api", method: "GET" }).reply(503, "err").times(3);
     await expect(client.request({ path: "/api", method: "GET" })).rejects.toBeInstanceOf(
       OutboundError,
@@ -387,11 +412,13 @@ describe("ResilientClient", () => {
     );
   });
 
-  it("returns undefined when adaptive concurrency is disabled", () => {
+  it("returns undefined when adaptive concurrency is disabled", async () => {
+    await testCase("NB-2261", "ResilientClient");
     expect(client.adaptiveLimit).toBeUndefined();
   });
 
-  it("returns initial limit when adaptive concurrency is enabled", () => {
+  it("returns initial limit when adaptive concurrency is enabled", async () => {
+    await testCase("NB-2262", "ResilientClient");
     const ac = makeClient(pool, {
       adaptiveConcurrency: { enabled: true, initialLimit: 5 },
     });
@@ -399,6 +426,7 @@ describe("ResilientClient", () => {
   });
 
   it("serves stale response immediately then refreshes in background", async () => {
+    await testCase("NB-2263", "ResilientClient");
     const cache = new MemoryCache();
     const cachedClient = makeClient(pool, {
       cache: { adapter: cache, ttlSeconds: 1, staleTtlSeconds: 300 },
@@ -432,6 +460,7 @@ describe("ResilientClient", () => {
   });
 
   it("normalizes flat-array headers when shortLived merges them", async () => {
+    await testCase("NB-2264", "ResilientClient");
     const arrAgent = new MockAgent();
     arrAgent.disableNetConnect();
     const arrPool = arrAgent.get(BASE) as MockPool;
@@ -453,6 +482,7 @@ describe("ResilientClient", () => {
   });
 
   it("spreads existing plain-object headers when shortLived merges them", async () => {
+    await testCase("NB-2265", "ResilientClient");
     const objAgent = new MockAgent();
     objAgent.disableNetConnect();
     const objPool = objAgent.get(BASE) as MockPool;
@@ -474,6 +504,7 @@ describe("ResilientClient", () => {
   });
 
   it("drains a null response body without error on retry status", async () => {
+    await testCase("NB-2266", "ResilientClient");
     const nullBodyDispatcher = {
       request: vi.fn().mockResolvedValue({
         statusCode: 429,
@@ -498,6 +529,7 @@ describe("ResilientClient", () => {
   });
 
   it("handles cache adapter read error gracefully and fetches fresh", async () => {
+    await testCase("NB-2267", "ResilientClient");
     const brokenCache = {
       get: vi.fn().mockRejectedValue(new Error("cache unavailable")),
       set: vi.fn().mockResolvedValue(undefined),
@@ -516,6 +548,7 @@ describe("ResilientClient", () => {
   });
 
   it("returns 4xx response body when passthrough4xx=true", async () => {
+    await testCase("NB-2268", "ResilientClient");
     const pt4 = makeClient(pool, { passthrough4xx: true });
     pool
       .intercept({ path: "/api", method: "POST" })
@@ -527,6 +560,7 @@ describe("ResilientClient", () => {
   });
 
   it("passthrough4xx returns 400 without throwing", async () => {
+    await testCase("NB-2269", "ResilientClient");
     const pt4 = makeClient(pool, { passthrough4xx: true });
     pool.intercept({ path: "/api", method: "GET" }).reply(400, "bad");
 
@@ -535,6 +569,7 @@ describe("ResilientClient", () => {
   });
 
   it("passthrough4xx still throws on retry status codes", async () => {
+    await testCase("NB-2270", "ResilientClient");
     const pt4 = makeClient(pool, { passthrough4xx: true });
     pool.intercept({ path: "/api", method: "GET" }).reply(429, "limit").times(3);
 
@@ -544,6 +579,7 @@ describe("ResilientClient", () => {
   });
 
   it("adaptive limiter increases limit on low-latency success", async () => {
+    await testCase("NB-2271", "ResilientClient");
     const adaptiveClient = makeClient(pool, {
       adaptiveConcurrency: { enabled: true, initialLimit: 2, maxLimit: 10 },
     });
@@ -557,6 +593,7 @@ describe("ResilientClient", () => {
   });
 
   it("adaptive limiter decreases limit on failure", async () => {
+    await testCase("NB-2272", "ResilientClient");
     const adaptiveClient = makeClient(pool, {
       adaptiveConcurrency: { enabled: true, initialLimit: 10, minLimit: 1 },
     });
@@ -574,6 +611,7 @@ describe("ResilientClient", () => {
   });
 
   it("exhausts all retry attempts on persistent ECONNREFUSED", async () => {
+    await testCase("NB-2273", "ResilientClient");
     const connErr = Object.assign(new Error("ECONNREFUSED"), { code: "ECONNREFUSED" });
     const dispatcher = {
       request: vi.fn().mockRejectedValue(connErr),
@@ -594,6 +632,7 @@ describe("ResilientClient", () => {
   });
 
   it("re-throws original error when fallback itself throws", async () => {
+    await testCase("NB-2274", "ResilientClient");
     const fallback = vi.fn().mockRejectedValue(new Error("fallback crashed"));
     const fb = makeClient(pool, { fallback });
     pool.intercept({ path: "/api", method: "GET" }).reply(400, "err");
@@ -602,6 +641,7 @@ describe("ResilientClient", () => {
   });
 
   it("does not add x-request-id when getRequestId returns undefined", async () => {
+    await testCase("NB-2275", "ResilientClient");
     const c = makeClient(pool, {
       getRequestId: () => undefined,
     });
@@ -611,6 +651,7 @@ describe("ResilientClient", () => {
   });
 
   it("close() resolves without error", async () => {
+    await testCase("NB-2276", "ResilientClient");
     const localAgent = new MockAgent();
     const localPool = localAgent.get(BASE) as MockPool;
     const localClient = makeClient(localPool);
@@ -620,7 +661,9 @@ describe("ResilientClient", () => {
 });
 
 describe("ResilientClient — request deadline (getRemainingMs)", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("sends the remaining budget as x-request-timeout-ms", async () => {
+    await testCase("NB-2277", "ResilientClient — request deadline (getRemainingMs)");
     const agent = new MockAgent();
     agent.disableNetConnect();
     const pool = agent.get(BASE) as MockPool;
@@ -643,6 +686,7 @@ describe("ResilientClient — request deadline (getRemainingMs)", () => {
   });
 
   it("fails fast with deadline_exceeded when the budget is spent — nothing is sent, nothing retried", async () => {
+    await testCase("NB-2278", "ResilientClient — request deadline (getRemainingMs)");
     const dispatcher = { request: vi.fn() };
     const client = new ResilientClient(BASE, {
       getRemainingMs: () => 0,
@@ -656,6 +700,7 @@ describe("ResilientClient — request deadline (getRemainingMs)", () => {
   });
 
   it("cancels an attempt that outlives the budget", async () => {
+    await testCase("NB-2279", "ResilientClient — request deadline (getRemainingMs)");
     const agent = new MockAgent();
     agent.disableNetConnect();
     const pool = agent.get(BASE) as MockPool;

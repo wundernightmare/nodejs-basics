@@ -10,9 +10,10 @@ import {
   createPki,
   EXPORT_METHOD,
   exportRequest,
-  type GrpcServer,
+  meta,
   startGrpcServer,
   testCase,
+  type GrpcServer,
   unique,
 } from "@base/testing";
 
@@ -22,6 +23,7 @@ const runtime = await containerRuntimeAvailable();
 const pass = (buffer: Buffer): Buffer => buffer;
 
 describe.skipIf(!runtime)("gRPC target CA (integration)", { timeout: 120_000 }, () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["integration"] });
   let server: GrpcServer | undefined;
 
   afterAll(async () => {

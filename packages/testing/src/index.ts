@@ -10,7 +10,16 @@ export {
 } from "./contracts.js";
 export { logEnvelopeProblems } from "./log-envelope.js";
 export { captureLogs, type LogCapture } from "./logs.js";
-export { meta, severity, Severity, testCase, type Meta } from "./meta.js";
+export {
+  meta,
+  severity,
+  Severity,
+  testCase,
+  testTags,
+  type Feature,
+  type Meta,
+  type Tag,
+} from "./meta.js";
 export { metricValue } from "./metrics.js";
 export { captureMetrics, type MetricsCapture } from "./metrics-capture.js";
 export { propertyRuns } from "./property.js";
@@ -52,11 +61,11 @@ export {
   COLLECTOR_IMAGE,
   containerRuntimeAvailable,
   type CollectorOptions,
-  type Jaeger,
-  JAEGER_IMAGE,
+  type VictoriaTraces,
+  VICTORIA_TRACES_IMAGE,
   OBSERVABILITY_COMPOSE_PATH,
   startCollector,
-  startJaeger,
+  startVictoriaTraces,
   type StoredSpan,
   type StoredTrace,
 } from "./otel-collector.js";

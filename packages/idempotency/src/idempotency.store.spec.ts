@@ -5,7 +5,7 @@ import { meta, testCase } from "@base/testing";
 import { ValkeyIdempotencyStore } from "./idempotency.store.js";
 
 describe("ValkeyIdempotencyStore", () => {
-  meta({ epic: "nodejs-basics", feature: "idempotency", owner: "@team-platform", tags: ["unit"] });
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
 
   it("maps the store operations onto Valkey commands (TTL in seconds, NX for the lock)", async () => {
     await testCase("NB-973", "idempotency store ↔ Valkey");

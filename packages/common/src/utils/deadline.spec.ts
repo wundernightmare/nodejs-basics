@@ -30,14 +30,13 @@ async function budgetLeft(
 
 describe("request deadline", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "deadlines",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["deadline", "unit"],
+    tags: ["unit"],
   });
 
   it("gives a call min(own timeout, what is left), and nothing once the budget is spent", async () => {
-    await testCase("NB-601", "callBudgetMs caps by the budget; spent → DeadlineExceededError");
+    await testCase("NB-2001", "callBudgetMs caps by the budget; spent → DeadlineExceededError");
     expect(remainingMs()).toBeUndefined();
     expect(callBudgetMs(5_000)).toBe(5_000);
     withDeadline(1_000, () => {
@@ -50,7 +49,7 @@ describe("request deadline", () => {
   });
 
   it("never lets a nested budget extend the enclosing one", async () => {
-    await testCase("NB-602", "withDeadline nests as min(outer, inner)");
+    await testCase("NB-2002", "withDeadline nests as min(outer, inner)");
     withDeadline(100, () => {
       withDeadline(60_000, () => {
         expect(remainingMs()).toBeLessThanOrEqual(100);
@@ -62,7 +61,7 @@ describe("request deadline", () => {
   });
 
   it("parses x-request-timeout-ms as positive integer milliseconds only", async () => {
-    await testCase("NB-603", "garbage, zero, negative and huge values are ignored");
+    await testCase("NB-2003", "garbage, zero, negative and huge values are ignored");
     expect(parseTimeoutMs("250")).toBe(250);
     expect(parseTimeoutMs(["250", "9"])).toBe(250);
     for (const bad of [undefined, "", "0", "-5", "1.5", "10s", "9999999999"]) {
@@ -94,7 +93,7 @@ describe("request deadline", () => {
   });
 
   it("starts each request with HTTP_REQUEST_TIMEOUT_MS, shortened (never extended) by the caller", async () => {
-    await testCase("NB-604", "inbound budget = min(server budget, x-request-timeout-ms)");
+    await testCase("NB-2004", "inbound budget = min(server budget, x-request-timeout-ms)");
     const app = Fastify({ genReqId: genRequestId, logger: false });
     registerRequestContext(app, { requestTimeoutMs: 5_000 });
     app.get("/", async () => ({ left: remainingMs() }));

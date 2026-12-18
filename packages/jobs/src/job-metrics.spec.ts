@@ -10,7 +10,7 @@ const boom = (): Promise<void> => Promise.reject(new Error("boom"));
 const job = (attemptsMade: number) => ({ attemptsMade, opts: { attempts: 3 } });
 
 describe("JobMetrics", () => {
-  meta({ epic: "nodejs-basics", feature: "jobs", owner: "@team-platform", tags: ["metrics"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   let capture: MetricsCapture;
   beforeEach(() => {
     capture = captureMetrics();

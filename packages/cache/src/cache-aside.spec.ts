@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { CacheAside, jitter } from "./cache-aside.js";
 import type { AsideClient } from "./cache-aside.js";
@@ -38,6 +38,7 @@ function memory(): AsideClient & {
 }
 
 describe("jitter", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("spreads a TTL over ±10 %", async () => {
     await testCase("NB-1137", "cache TTLs are jittered by ±10 %");
     expect(jitter(1_000, () => 0)).toBe(900);
@@ -49,6 +50,7 @@ describe("jitter", () => {
 });
 
 describe("CacheAside", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("loads on a miss, fills with SET NX and a jittered TTL, then hits", async () => {
     await testCase("NB-1138", "cache-aside: miss → load → fill → hit");
     const client = memory();
@@ -87,7 +89,7 @@ describe("CacheAside", () => {
   });
 
   it("a failed load is thrown to every waiter and not remembered", async () => {
-    await testCase("NB-1139", "cache-aside: singleflight");
+    await testCase("NB-2016", "cache-aside: singleflight");
     const cache = new CacheAside(memory());
     const load = vi
       .fn<() => Promise<string>>()

@@ -1,0 +1,11 @@
+# Override for rootless Podman and the journald logging driver.
+
+services:
+  fluent-bit:
+    volumes: !override
+      - /var/log/journal:/var/log/journal:ro
+      - fluent-bit-state:/fluent-bit/state
+      - ./fluent-bit/fluent-bit-journald.conf:/fluent-bit/etc/fluent-bit.conf:ro,z
+      - ./fluent-bit/output.conf:/fluent-bit/etc/output.conf:ro,z
+      - ./fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro,z
+      - ./fluent-bit/records.lua:/fluent-bit/etc/records.lua:ro,z

@@ -79,12 +79,11 @@ function* stringLeaves(value: unknown): Generator<string> {
   }
 }
 
-describe("redact (property)", () => {
+describe("redact", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "logging",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["logger", "unit", "property"],
+    tags: ["unit", "property"],
   });
 
   it("no string survives under a secret key, however deep, and nothing is dropped", async () => {

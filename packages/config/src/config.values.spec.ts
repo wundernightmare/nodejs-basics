@@ -21,10 +21,9 @@ const pointingAt = (path?: string): { get: (key: string) => unknown } => ({ get:
 
 describe("typed config values", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "config",
+    feature: "runtime",
     owner: "@team-platform",
-    tags: ["config", "unit"],
+    tags: ["unit"],
   });
 
   it.each([

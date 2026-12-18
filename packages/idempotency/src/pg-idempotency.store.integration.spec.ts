@@ -11,8 +11,7 @@ const key = (): string => `pg-store:${crypto.randomUUID()}`;
 
 describe.skipIf(infra.skip)("PgIdempotencyStore (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "idempotency",
+    feature: "data",
     owner: "@team-platform",
     tags: ["integration"],
   });

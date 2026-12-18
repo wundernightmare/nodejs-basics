@@ -4,13 +4,14 @@ import pino from "pino";
 import { describe, expect, it } from "vitest";
 
 import { withDebugLogging } from "@base/common";
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { LogLevel } from "./log-level.js";
 import { LogSampler, messageOf, sampleSetting } from "./log-sampler.js";
 import { buildPinoOptions } from "./pino.config.js";
 
 describe("LogSampler", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("passes the first `initial` per tick, then every `thereafter`-th", async () => {
     await testCase("NB-1143", "log sampling: first N per second per message, then every M-th");
     let now = 1_000;
@@ -25,7 +26,7 @@ describe("LogSampler", () => {
   });
 
   it("budgets each message and each level on its own", async () => {
-    await testCase("NB-1143", "log sampling: first N per second per message, then every M-th");
+    await testCase("NB-2078", "log sampling: first N per second per message, then every M-th");
     const sampler = new LogSampler({ initial: 1, thereafter: 1_000, now: () => 0 });
     expect([
       sampler.allow(30, "a"),
@@ -50,7 +51,8 @@ describe("LogSampler", () => {
     expect(off.dropped()).toEqual({ debug: 0, info: 0 });
   });
 
-  it("reads the message of either pino call shape, and its settings from the environment", () => {
+  it("reads the message of either pino call shape, and its settings from the environment", async () => {
+    await testCase("NB-2079", "LogSampler");
     expect([
       messageOf(["m"]),
       messageOf([{ a: 1 }, "m"]),

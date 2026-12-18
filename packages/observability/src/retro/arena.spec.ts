@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { Arena, HEADER_BYTES, shardCount, SHARD_MIN_BYTES, TRIGGERED_MAX } from "./arena.js";
 
@@ -26,6 +26,7 @@ const taken = (a: Arena, trace: number, nowMs = 0): string[] =>
   a.trigger(id(trace), "local", nowMs).payloads.map((p) => p.toString());
 
 describe("retroactive sampling arena", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("hands a triggered trace its spans, oldest first, and nobody else's", async () => {
     await testCase("NB-1350", "Retro buffer: a trigger takes the spans of its trace");
     const a = arena(4096);
@@ -62,7 +63,8 @@ describe("retroactive sampling arena", () => {
     ]);
   });
 
-  it("keeps a record that wraps around the end of the ring whole", () => {
+  it("keeps a record that wraps around the end of the ring whole", async () => {
+    await testCase("NB-2133", "retroactive sampling arena");
     const a = arena(100);
     // 29 + 20 = 49 bytes each: the third starts at 98 after the first left.
     for (let i = 0; i < 7; i++) {
@@ -72,14 +74,16 @@ describe("retroactive sampling arena", () => {
     expect(a.usage()).toMatchObject({ spans: 0, bytes: 0, evicted: 0 });
   });
 
-  it("does not keep a span larger than a shard, and counts it as evicted", () => {
+  it("does not keep a span larger than a shard, and counts it as evicted", async () => {
+    await testCase("NB-2134", "retroactive sampling arena");
     const a = arena(64);
     a.offer(id(1), 1, record("x".repeat(64)));
     a.refuse(id(2));
     expect(a.usage()).toMatchObject({ spans: 0, bytes: 0, kept: 0, evicted: 2 });
   });
 
-  it("frees a taken span in the middle only when it reaches the front", () => {
+  it("frees a taken span in the middle only when it reaches the front", async () => {
+    await testCase("NB-2135", "retroactive sampling arena");
     const a = arena(4096);
     a.offer(id(1), 1, record("front"));
     a.offer(id(2), 2, record("middle"));
@@ -164,7 +168,8 @@ describe("retroactive sampling arena", () => {
     ]).toEqual(["accepted", "accepted", "rate_limited"]);
   });
 
-  it("remembers a bounded number of triggered traces, forgetting the oldest", () => {
+  it("remembers a bounded number of triggered traces, forgetting the oldest", async () => {
+    await testCase("NB-2136", "retroactive sampling arena");
     const a = arena(4096, Number.MAX_SAFE_INTEGER);
     for (let i = 1; i <= TRIGGERED_MAX; i++) a.trigger(id(i), "local", 0);
     expect(a.isTriggered(id(1))).toBe(true);
@@ -174,7 +179,8 @@ describe("retroactive sampling arena", () => {
     expect(a.isTriggered(id(TRIGGERED_MAX + 1))).toBe(true);
   });
 
-  it("splits the memory into shards a trigger walks one of", () => {
+  it("splits the memory into shards a trigger walks one of", async () => {
+    await testCase("NB-2137", "retroactive sampling arena");
     expect(
       [0, 1, SHARD_MIN_BYTES, 3 * SHARD_MIN_BYTES, 16 << 20, 1 << 30].map((n) => shardCount(n)),
     ).toEqual([1, 1, 1, 2, 64, 64]);
@@ -194,7 +200,8 @@ describe("retroactive sampling arena", () => {
     expect(a.usage()).toMatchObject({ spans: 0, bytes: 0 });
   });
 
-  it("fills a ring to its last byte, and keeps a span exactly as large as the ring", () => {
+  it("fills a ring to its last byte, and keeps a span exactly as large as the ring", async () => {
+    await testCase("NB-2138", "retroactive sampling arena");
     const each = HEADER_BYTES + 10;
     const a = arena(each * 4);
     for (let i = 0; i < 4; i++) a.offer(id(i), i, record(`payload-${i}.`));
@@ -209,7 +216,8 @@ describe("retroactive sampling arena", () => {
     expect(taken(whole, 1)).toEqual(["0123456789"]);
   });
 
-  it("keeps a span with nothing in it like any other", () => {
+  it("keeps a span with nothing in it like any other", async () => {
+    await testCase("NB-2139", "retroactive sampling arena");
     const a = arena(4096);
     a.offer(id(1), 1, record(""));
     a.offer(id(2), 2, record("after"));
@@ -220,7 +228,8 @@ describe("retroactive sampling arena", () => {
     expect(a.usage()).toMatchObject({ spans: 0, bytes: 0 });
   });
 
-  it("never hands out a span twice, even to a trace it forgot it had triggered", () => {
+  it("never hands out a span twice, even to a trace it forgot it had triggered", async () => {
+    await testCase("NB-2140", "retroactive sampling arena");
     const a = arena(4096, Number.MAX_SAFE_INTEGER);
     a.offer(id(1), 1, record("front, keeps the next one in place"));
     a.offer(id(2), 2, record("taken once"));
@@ -231,7 +240,8 @@ describe("retroactive sampling arena", () => {
     expect(a.usage().spans).toBe(1);
   });
 
-  it("measures the horizon from the oldest span still kept, past the ones already taken", () => {
+  it("measures the horizon from the oldest span still kept, past the ones already taken", async () => {
+    await testCase("NB-2141", "retroactive sampling arena");
     const each = HEADER_BYTES + 4;
     const a = arena(each * 3);
     a.offer(id(1), 1_000, record("aaaa"));
@@ -245,7 +255,8 @@ describe("retroactive sampling arena", () => {
     expect(a.usage()).toMatchObject({ spans: 1, horizonSeconds: 0, bytes: each });
   });
 
-  it("spreads the traces over the shards, and reports the horizon of the ones that hold spans", () => {
+  it("spreads the traces over the shards, and reports the horizon of the ones that hold spans", async () => {
+    await testCase("NB-2142", "retroactive sampling arena");
     const a = new Arena({ capacityBytes: 4 * SHARD_MIN_BYTES, triggersPerSecond: 1 });
     // 600 KiB: more than two shards hold, far less than four do.
     const kib = "x".repeat(1024 - HEADER_BYTES);

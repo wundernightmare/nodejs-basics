@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { isDebugLogging } from "@base/common";
 
-import { captureSpans, type SpanCapture, testCase } from "@base/testing";
+import { captureSpans, meta, testCase, type SpanCapture } from "@base/testing";
 
 import {
   DEBUG_SUBJECT_ATTRIBUTE,
@@ -32,6 +32,7 @@ function clocked(maxTtlMs = 24 * HOUR, max = MAX_DEBUG_SUBJECTS) {
 }
 
 describe("debug subjects", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   let spans: SpanCapture;
   beforeAll(() => {
     spans = captureSpans();

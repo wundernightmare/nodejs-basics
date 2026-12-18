@@ -1,21 +1,50 @@
-# Grafana datasources for the local observability stack. Both are reachable by
-# container name on the deps network. Jaeger spans link to the logs by
-# trace.id (every app log line carries it) — logs stay in the terminal here;
-# point `tracesToLogsV2` at Loki / Elasticsearch when a project ships them.
+# Grafana is the single UI. VictoriaTraces exposes the Jaeger query API;
+# "jaeger" below is only the datasource protocol, not a separate backend.
+
 apiVersion: 1
 
 datasources:
-  - name: Prometheus
+  - name: VictoriaMetrics
     uid: prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:9090
+    url: http://victoriametrics:8428
     isDefault: true
     editable: false
+    jsonData: {timeInterval: 15s, httpMethod: POST}
 
-  - name: Jaeger
-    uid: jaeger
+  - name: VictoriaTraces
+    uid: victoriatraces
     type: jaeger
     access: proxy
-    url: http://jaeger:16686
+    url: http://victoria-traces:10428/select/jaeger
     editable: false
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: victorialogs
+        spanStartTimeShift: "-5m"
+        spanEndTimeShift: "5m"
+        customQuery: true
+        query: 'trace.id:="$${__trace.traceId}"'
+
+  - name: VictoriaLogs
+    uid: victorialogs
+    type: victoriametrics-logs-datasource
+    access: proxy
+    url: http://victoria-logs:9428
+    editable: false
+    jsonData:
+      logLevelRules:
+        - {field: log.level, operator: caseInsensitiveEquals, value: fatal, level: critical, enabled: true}
+        - {field: log.level, operator: caseInsensitiveEquals, value: error, level: error, enabled: true}
+        - {field: log.level, operator: caseInsensitiveEquals, value: warn, level: warning, enabled: true}
+        - {field: log.level, operator: caseInsensitiveEquals, value: info, level: info, enabled: true}
+        - {field: log.level, operator: caseInsensitiveEquals, value: debug, level: debug, enabled: true}
+        - {field: log.level, operator: caseInsensitiveEquals, value: trace, level: trace, enabled: true}
+      derivedFields:
+        - name: trace.id
+          matcherType: label
+          matcherRegex: trace.id
+          url: "$${__value.raw}"
+          urlDisplayLabel: View trace
+          datasourceUid: victoriatraces

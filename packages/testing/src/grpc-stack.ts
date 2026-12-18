@@ -1,6 +1,13 @@
-/** Run Jaeger gRPC and Caddy HTTP fixtures; minimal protobuf encoding avoids generated code. */
+/** Run OTLP/query gRPC and Caddy HTTP fixtures; minimal protobuf encoding avoids generated code. */
 import { randomBytes } from "node:crypto";
 
+import {
+  Server,
+  ServerCredentials,
+  type ServerUnaryCall,
+  type ServerWritableStream,
+  type sendUnaryData,
+} from "@grpc/grpc-js";
 import { GenericContainer, Wait } from "testcontainers";
 
 import type { Pki } from "./pki.js";
@@ -10,7 +17,7 @@ const LABELS = { "nodejs-basics.role": "integration-test" };
 
 /** Full names of the methods the suites call. */
 export const EXPORT_METHOD = "/opentelemetry.proto.collector.trace.v1.TraceService/Export";
-export const FIND_TRACES_METHOD = "/jaeger.api_v3.QueryService/FindTraces";
+export const FIND_TRACES_METHOD = "/integration.test.TraceQuery/FindTraces";
 
 function varint(value: number | bigint): Buffer {
   const out: number[] = [];
@@ -144,82 +151,74 @@ export function countSpans(tracesData: Buffer): number {
   return count;
 }
 
-export const GRPC_SERVER_IMAGE = "jaegertracing/jaeger:2.21.0";
+function serviceOfExport(request: Buffer): string {
+  const resourceSpans = nested(request, 1)[0];
+  if (resourceSpans === undefined) return "";
+  const resource = nested(resourceSpans, 1)[0];
+  for (const attribute of nested(resource ?? Buffer.alloc(0), 1)) {
+    const key = nested(attribute, 1)[0]?.toString();
+    if (key !== "service.name") continue;
+    const value = nested(attribute, 2)[0];
+    return nested(value ?? Buffer.alloc(0), 1)[0]?.toString() ?? "";
+  }
+  return "";
+}
 
-const PORTS = {
-  plain: 4317,
-  tls: 4417,
-  mtls: 4517,
-  tls13: 4617,
-  expired: 4717,
-  counted: 4817,
-  query: 16685,
-  queryHttp: 16686,
-  metrics: 8888,
-  health: 13133,
-} as const;
+function serviceOfQuery(request: Buffer): string {
+  const query = nested(request, 1)[0];
+  return nested(query ?? Buffer.alloc(0), 1)[0]?.toString() ?? "";
+}
 
-const listener = (name: string, port: number, tls = ""): string => `
-  otlp/${name}:
-    protocols:
-      grpc:
-        endpoint: 0.0.0.0:${port}${tls}`;
+interface Listener {
+  server: Server;
+  accepted: number;
+}
 
-const serverTls = (cert: string, extra = ""): string => `
-        tls:
-          cert_file: /certs/${cert}.crt
-          key_file: /certs/${cert}.key${extra}`;
+class Tls13Credentials extends ServerCredentials {
+  constructor(pki: Pki) {
+    super(
+      { requestCert: false },
+      { cert: pki.serverCert, key: pki.serverKey, minVersion: "TLSv1.3" },
+    );
+  }
 
-const JAEGER_CONFIG = `
-service:
-  extensions: [jaeger_storage, jaeger_query, healthcheckv2]
-  pipelines:
-    traces:
-      receivers: [otlp/plain, otlp/tls, otlp/mtls, otlp/tls13, otlp/expired, otlp/counted]
-      exporters: [jaeger_storage_exporter]
-  telemetry:
-    metrics:
-      level: detailed
-      readers:
-        - pull:
-            exporter:
-              prometheus:
-                host: 0.0.0.0
-                port: ${PORTS.metrics}
-    logs:
-      level: warn
+  _equals(other: ServerCredentials): boolean {
+    return this === other;
+  }
+}
 
-extensions:
-  jaeger_query:
-    storage:
-      traces: store
-    grpc:
-      endpoint: 0.0.0.0:${PORTS.query}
-    http:
-      endpoint: 0.0.0.0:${PORTS.queryHttp}
-  jaeger_storage:
-    backends:
-      store:
-        memory:
-          max_traces: 100000
-  healthcheckv2:
-    use_v2: true
-    http:
-      endpoint: 0.0.0.0:${PORTS.health}
+const pass = (value: Buffer): Buffer => value;
+const EXPORT_DEFINITION = {
+  Export: {
+    path: EXPORT_METHOD,
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: pass,
+    requestDeserialize: pass,
+    responseSerialize: pass,
+    responseDeserialize: pass,
+  },
+};
+const QUERY_DEFINITION = {
+  FindTraces: {
+    path: FIND_TRACES_METHOD,
+    requestStream: false,
+    responseStream: true,
+    requestSerialize: pass,
+    requestDeserialize: pass,
+    responseSerialize: pass,
+    responseDeserialize: pass,
+  },
+};
 
-receivers:${listener("plain", PORTS.plain)}${listener("tls", PORTS.tls, serverTls("server"))}${listener(
-  "mtls",
-  PORTS.mtls,
-  serverTls("server", "\n          client_ca_file: /certs/ca.crt"),
-)}${listener("tls13", PORTS.tls13, serverTls("server", '\n          min_version: "1.3"'))}${listener(
-  "counted",
-  PORTS.counted,
-)}${listener("expired", PORTS.expired, serverTls("expired"))}
-
-exporters:
-  jaeger_storage_exporter:
-    trace_storage: store
-`;
+function bindGrpc(server: Server, creds: ServerCredentials): Promise<number> {
+  return new Promise((resolve, reject) => {
+    server.bindAsync("0.0.0.0:0", creds, (err, port) => {
+      if (err) reject(err);
+      else resolve(port);
+    });
+  });
+}
 
 export interface GrpcServer {
   /** Host ports of the listeners (dial `localhost:<port>` or `127.0.0.1:<port>`). */
@@ -227,81 +226,96 @@ export interface GrpcServer {
     "plain" | "tls" | "mtls" | "tls13" | "expired" | "counted" | "query",
     number
   >;
-  /** Spans the server holds for `service` — asked over HTTP, apart from the client under test. */
+  /** Spans the server holds for `service` — asked apart from the client under test. */
   stored(service: string): Promise<number>;
-  /**
-   * Spans that came in through the "counted" listener, by the server's own
-   * metrics: how many times a request arrived, whatever the store made of it
-   * (it folds byte-identical spans). Only one suite may rely on it.
-   */
+  /** Spans accepted through the counted listener, repeated deliveries included. */
   arrived(): Promise<number>;
   stop(): Promise<void>;
 }
 
-interface TracesChunk {
-  result?: { resourceSpans?: Array<{ scopeSpans?: Array<{ spans?: unknown[] }> }> };
-}
-
-const file = (target: string, content: Buffer | string) => ({ content, target, mode: 0o644 });
-
+/**
+ * A real grpc-js server with an OTLP unary endpoint and a server-streaming
+ * query endpoint. Identical batches are stored once, while accepted counts
+ * every delivery so lost-ack tests can distinguish the two.
+ */
 export async function startGrpcServer(pki: Pki): Promise<GrpcServer> {
-  const container = await new GenericContainer(`${DOCKER_HUB}/${GRPC_SERVER_IMAGE}`)
-    .withCommand(["--config", "/etc/jaeger/config.yaml"])
-    .withCopyContentToContainer([
-      file("/etc/jaeger/config.yaml", JAEGER_CONFIG),
-      file("/certs/ca.crt", pki.caPem),
-      file("/certs/server.crt", pki.serverCert),
-      file("/certs/server.key", pki.serverKey),
-      file("/certs/expired.crt", pki.expiredCert),
-      file("/certs/expired.key", pki.expiredKey),
-    ])
-    .withExposedPorts(...Object.values(PORTS))
-    .withLabels(LABELS)
-    .withWaitStrategy(Wait.forHttp("/status", PORTS.health))
-    .withStartupTimeout(90_000)
-    .start();
-  const host = container.getHost();
-  const at = (port: number): number => container.getMappedPort(port);
-  const query = `http://${host}:${at(PORTS.queryHttp)}`;
-  const metrics = `http://${host}:${at(PORTS.metrics)}/metrics`;
+  const batches = new Map<string, Buffer[]>();
+  let counted: Listener | undefined;
+
+  const listen = (count = false): Listener => {
+    const listener: Listener = { server: new Server(), accepted: 0 };
+    listener.server.addService(EXPORT_DEFINITION, {
+      Export(call: ServerUnaryCall<Buffer, Buffer>, callback: sendUnaryData<Buffer>) {
+        const service = serviceOfExport(call.request);
+        const existing = batches.get(service) ?? [];
+        if (!existing.some((batch) => batch.equals(call.request))) existing.push(call.request);
+        batches.set(service, existing);
+        listener.accepted += countSpans(call.request);
+        callback(null, Buffer.alloc(0));
+      },
+    });
+    listener.server.addService(QUERY_DEFINITION, {
+      FindTraces(call: ServerWritableStream<Buffer, Buffer>) {
+        for (const batch of batches.get(serviceOfQuery(call.request)) ?? []) call.write(batch);
+        call.end();
+      },
+    });
+    if (count) counted = listener;
+    return listener;
+  };
+
+  const insecure = ServerCredentials.createInsecure();
+  const tls = ServerCredentials.createSsl(null, [
+    { private_key: pki.serverKey, cert_chain: pki.serverCert },
+  ]);
+  const mtls = ServerCredentials.createSsl(
+    pki.caPem,
+    [{ private_key: pki.serverKey, cert_chain: pki.serverCert }],
+    true,
+  );
+  const expired = ServerCredentials.createSsl(null, [
+    { private_key: pki.expiredKey, cert_chain: pki.expiredCert },
+  ]);
+
+  const plain = listen();
+  const tlsListener = listen();
+  const mtlsListener = listen();
+  const tls13Listener = listen();
+  const expiredListener = listen();
+  const countedListener = listen(true);
+  const queryListener = listen();
+
   return {
     ports: {
-      plain: at(PORTS.plain),
-      tls: at(PORTS.tls),
-      mtls: at(PORTS.mtls),
-      tls13: at(PORTS.tls13),
-      expired: at(PORTS.expired),
-      counted: at(PORTS.counted),
-      query: at(PORTS.query),
+      plain: await bindGrpc(plain.server, insecure),
+      tls: await bindGrpc(tlsListener.server, tls),
+      mtls: await bindGrpc(mtlsListener.server, mtls),
+      tls13: await bindGrpc(tls13Listener.server, new Tls13Credentials(pki)),
+      expired: await bindGrpc(expiredListener.server, expired),
+      counted: await bindGrpc(countedListener.server, insecure),
+      query: await bindGrpc(queryListener.server, insecure),
     },
-    async stored(service) {
-      const now = Date.now();
-      const params = new URLSearchParams({
-        "query.service_name": service,
-        "query.start_time_min": new Date(now - 3_600_000).toISOString(),
-        "query.start_time_max": new Date(now + 3_600_000).toISOString(),
-        "query.search_depth": "10000",
-      });
-      const res = await fetch(`${query}/api/v3/traces?${params.toString()}`);
-      if (res.status === 404) return 0; // nothing for the service
-      if (!res.ok) throw new Error(`jaeger: ${res.status} ${await res.text()}`);
-      let total = 0;
-      for (const line of (await res.text()).split("\n")) {
-        if (line.trim() === "") continue;
-        for (const resource of (JSON.parse(line) as TracesChunk).result?.resourceSpans ?? []) {
-          for (const scope of resource.scopeSpans ?? []) total += scope.spans?.length ?? 0;
-        }
+    stored(service) {
+      return Promise.resolve(
+        (batches.get(service) ?? []).reduce((total, batch) => total + countSpans(batch), 0),
+      );
+    },
+    arrived() {
+      return Promise.resolve(counted?.accepted ?? 0);
+    },
+    stop() {
+      for (const listener of [
+        plain,
+        tlsListener,
+        mtlsListener,
+        tls13Listener,
+        expiredListener,
+        countedListener,
+        queryListener,
+      ]) {
+        listener.server.forceShutdown();
       }
-      return total;
-    },
-    async arrived() {
-      const text = await (await fetch(metrics)).text();
-      const line =
-        /^otelcol_receiver_accepted_spans\{receiver="otlp\/counted"[^}]*\} (\d+)$/mu.exec(text);
-      return line === null ? 0 : Number(line[1]); // the series appears with the first span
-    },
-    async stop() {
-      await container.stop({ timeout: 0 });
+      return Promise.resolve();
     },
   };
 }

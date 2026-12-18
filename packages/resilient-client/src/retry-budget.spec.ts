@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { RetryBudget } from "./retry-budget.js";
 
@@ -11,6 +11,7 @@ function spend(budget: RetryBudget): number {
 }
 
 describe("RetryBudget", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("allows minRetries + ratio × requests per window", async () => {
     await testCase(
       "NB-1123",
@@ -27,7 +28,7 @@ describe("RetryBudget", () => {
 
   it("forgets what slid out of the window", async () => {
     await testCase(
-      "NB-1123",
+      "NB-2280",
       "the retry budget: minRetries + ratio × requests over a sliding window",
     );
     let now = 0;
@@ -41,7 +42,7 @@ describe("RetryBudget", () => {
 
   it("defaults to 0.2 × requests + 10 per 10 s", async () => {
     await testCase(
-      "NB-1123",
+      "NB-2281",
       "the retry budget: minRetries + ratio × requests over a sliding window",
     );
     let now = 0;

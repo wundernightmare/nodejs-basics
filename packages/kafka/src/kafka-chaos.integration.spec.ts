@@ -14,10 +14,9 @@ const MESSAGE_TIMEOUT_MS = 3_000;
 
 describe.skipIf(infra.skip || !pausable("kafka"))("kafka producer, frozen broker (chaos)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "kafka",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["kafka", "chaos", "integration"],
+    tags: ["integration", "chaos"],
   });
 
   const topic = unique("chaos");

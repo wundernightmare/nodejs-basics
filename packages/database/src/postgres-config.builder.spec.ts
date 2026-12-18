@@ -20,7 +20,7 @@ function buildWithNative(native: boolean) {
 }
 
 describe("buildPostgresConfig", () => {
-  meta({ epic: "nodejs-basics", feature: "database", owner: "@team-platform", tags: ["database"] });
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
 
   it("puts the DATABASE_PASSWORD_FILE password into the connection string, over the URL's", async () => {
     await testCase("NB-977", "the mounted password wins and reaches pg and libpq alike");

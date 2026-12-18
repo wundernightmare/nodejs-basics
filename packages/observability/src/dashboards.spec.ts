@@ -104,10 +104,9 @@ const isBrokerMetric = (name: string): boolean => name.startsWith("redpanda_");
 
 describe("Grafana dashboards and alert rules", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["metrics", "dashboards", "unit"],
+    tags: ["unit"],
   });
 
   it("two dashboards, stable uids, the shared variables and the cross-links", async () => {

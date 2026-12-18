@@ -11,10 +11,9 @@ const noop = (): void => {};
 
 describe("HTTP server metrics", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["metrics", "unit"],
+    tags: ["unit"],
   });
 
   let capture: MetricsCapture;

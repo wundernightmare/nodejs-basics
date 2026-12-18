@@ -33,12 +33,11 @@ const anyString = fc.oneof(
   fc.string({ unit: "binary-ascii", minLength: 100, maxLength: 300 }),
 );
 
-describe("isValidRequestId (property)", () => {
+describe("isValidRequestId", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "request context",
+    feature: "api",
     owner: "@team-platform",
-    tags: ["common", "unit", "property"],
+    tags: ["unit", "property"],
   });
 
   it("accepts exactly the strings of 1..128 printable non-space ASCII characters", async () => {

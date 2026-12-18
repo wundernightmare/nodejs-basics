@@ -4,7 +4,7 @@ import { context, ROOT_CONTEXT, trace, TraceFlags } from "@opentelemetry/api";
 import pino from "pino";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { captureSpans, type SpanCapture, testCase } from "@base/testing";
+import { captureSpans, meta, testCase, type SpanCapture } from "@base/testing";
 
 import { DebugSubjects, runAsDebugSubject } from "./debug-subjects.js";
 import { LogLevel } from "./log-level.js";
@@ -63,6 +63,7 @@ function fakeTrigger(budget = Number.POSITIVE_INFINITY) {
 }
 
 describe("trace ids in log lines", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   let capture: SpanCapture;
   beforeAll(() => {
     capture = captureSpans();
@@ -144,7 +145,8 @@ describe("trace ids in log lines", () => {
     expect(asked).toHaveLength(3);
   });
 
-  it("does not link the line of a trace the rate limit refused", () => {
+  it("does not link the line of a trace the rate limit refused", async () => {
+    await testCase("NB-2108", "trace ids in log lines");
     const { trigger } = fakeTrigger(1);
     bindTraceTrigger(trigger);
     const { logger, lines } = sinkLogger();
@@ -167,7 +169,8 @@ describe("trace ids in log lines", () => {
     ]);
   });
 
-  it("a line the level or the sampler drops triggers nothing", () => {
+  it("a line the level or the sampler drops triggers nothing", async () => {
+    await testCase("NB-2109", "trace ids in log lines");
     const { trigger, asked } = fakeTrigger();
     bindTraceTrigger(trigger);
     const { logger, lines } = sinkLogger("error");

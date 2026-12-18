@@ -1,5 +1,8 @@
-# Local traces, metrics, and dashboards on the deps network; start with `just obs`.
-# UIs: Jaeger :16686, Prometheus :9090, Grafana :3001.
+# Local VictoriaMetrics observability stack on the deps network; start with
+# `just obs`. Grafana is the single UI for traces, metrics and logs.
+#   traces: apps → OTLP collector → VictoriaTraces :10428
+#   logs: container stdout → Fluent Bit → VictoriaLogs :9428
+#   metrics: VictoriaMetrics :9095, vmalert :8880
 
 name: nodejs-basics-obs
 
@@ -10,57 +13,119 @@ services:
     restart: unless-stopped
     command: ["--config=/etc/otelcol/config.yaml"]
     environment:
-      # Tail-sampling knobs (.env.example). The defaults repeat the ones in
-      # the config file, which also stands on its own outside compose.
       OTEL_TAIL_DECISION_WAIT: ${OTEL_TAIL_DECISION_WAIT:-10s}
       OTEL_TAIL_NUM_TRACES: ${OTEL_TAIL_NUM_TRACES:-50000}
       OTEL_TAIL_SLOW_THRESHOLD_MS: ${OTEL_TAIL_SLOW_THRESHOLD_MS:-500}
-      # The collector file's own default is 1 %: what production runs. This
-      # local stack keeps everything unless told otherwise — a developer
-      # looking for the one request they just made must find it.
       OTEL_TAIL_SAMPLING_PERCENTAGE: ${OTEL_TAIL_SAMPLING_PERCENTAGE:-100}
     volumes:
-      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro,z   # z: SELinux label (Fedora/RHEL), no-op elsewhere
+      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro,z
     ports:
-      - "4317:4317"   # OTLP gRPC
-      - "4318:4318"   # OTLP HTTP
-    networks:
-      - deps
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    depends_on:
+      victoria-traces:
+        condition: service_healthy
+    networks: [deps]
 
-  jaeger:
-    # Jaeger v2 (the 1.x all-in-one image is end-of-life): its default
-    # all-in-one config takes OTLP on 4317/4318 inside the network, which is
-    # where the collector exports; only the UI is published.
-    image: ${DOCKER_HUB:-docker.io}/jaegertracing/jaeger:2.21.0
-    container_name: nodejs-basics-jaeger
-    restart: unless-stopped
-    ports:
-      - "16686:16686" # UI
-    networks:
-      - deps
-
-  prometheus:
-    image: ${DOCKER_HUB:-docker.io}/prom/prometheus:v3.15.0
-    container_name: nodejs-basics-prometheus
+  victoria-traces:
+    image: ${DOCKER_HUB:-docker.io}/victoriametrics/victoria-traces:v0.13.0
+    container_name: nodejs-basics-victoria-traces
     restart: unless-stopped
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-    ports:
-      - "9090:9090"
+      - "-storageDataPath=/victoria-traces-data"
+      - "-otlpGRPCListenAddr=:4317"
+      - "-insert.indexFlushInterval=1s"
+      - "-search.latencyOffset=1s"
+      - "-servicegraph.enableTask=true"
+      - "-retentionPeriod=7d"
+    mem_limit: 512m
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
-      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro,z
-      - prometheus_data:/prometheus
-    # The scrape targets are the apps' host ports (prometheus.yml); Docker on
-    # Linux only resolves host.docker.internal with this mapping.
+      - victoria-traces-data:/victoria-traces-data
+    ports:
+      - "127.0.0.1:10428:10428"
+    healthcheck:
+      test: ["CMD", "/victoria-traces-prod", "-healthcheck", "-httpListenAddr=:10428"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [deps]
+
+  victoriametrics:
+    image: ${DOCKER_HUB:-docker.io}/victoriametrics/victoria-metrics:v1.136.0
+    container_name: nodejs-basics-victoriametrics
+    restart: unless-stopped
+    command:
+      - "-promscrape.config=/etc/vm/scrape.yml"
+      - "-storageDataPath=/victoria-metrics-data"
+      - "-retentionPeriod=7d"
+    volumes:
+      - ./victoriametrics/scrape.yml:/etc/vm/scrape.yml:ro,z
+      - victoria-metrics-data:/victoria-metrics-data
+    ports:
+      - "127.0.0.1:9095:8428"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    networks:
-      - deps
+    networks: [deps]
+
+  vmalert:
+    image: ${DOCKER_HUB:-docker.io}/victoriametrics/vmalert:v1.136.0
+    container_name: nodejs-basics-vmalert
+    restart: unless-stopped
+    command:
+      - "-datasource.url=http://victoriametrics:8428"
+      - "-remoteWrite.url=http://victoriametrics:8428"
+      - "-remoteRead.url=http://victoriametrics:8428"
+      - "-rule=/etc/vmalert/rules.yml"
+      - "-notifier.blackhole"
+      - "-evaluationInterval=15s"
+    volumes:
+      - ./prometheus/rules.yml:/etc/vmalert/rules.yml:ro,z
+    ports:
+      - "127.0.0.1:8880:8880"
+    depends_on: [victoriametrics]
+    networks: [deps]
+
+  victoria-logs:
+    image: ${DOCKER_HUB:-docker.io}/victoriametrics/victoria-logs:v1.54.0
+    container_name: nodejs-basics-victoria-logs
+    restart: unless-stopped
+    command:
+      - "-storageDataPath=/victoria-logs-data"
+      - "-retentionPeriod=7d"
+      - "-retention.maxDiskSpaceUsageBytes=10GiB"
+    mem_limit: 512m
+    volumes:
+      - victoria-logs-data:/victoria-logs-data
+    ports:
+      - "127.0.0.1:9428:9428"
+    healthcheck:
+      test: ["CMD", "/victoria-logs-prod", "-healthcheck", "-httpListenAddr=:9428"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [deps]
+
+  fluent-bit:
+    image: ${DOCKER_HUB:-docker.io}/fluent/fluent-bit:4.0.5
+    container_name: nodejs-basics-fluent-bit
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      victoria-logs:
+        condition: service_healthy
+    security_opt:
+      - label=disable
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - fluent-bit-state:/fluent-bit/state
+      - ./fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro,z
+      - ./fluent-bit/output.conf:/fluent-bit/etc/output.conf:ro,z
+      - ./fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro,z
+      - ./fluent-bit/records.lua:/fluent-bit/etc/records.lua:ro,z
+    networks: [deps]
 
   grafana:
-    image: ${DOCKER_HUB:-docker.io}/grafana/grafana:12.4.12
+    image: ${DOCKER_HUB:-docker.io}/grafana/grafana:13.2.6
     container_name: nodejs-basics-grafana
     restart: unless-stopped
     environment:
@@ -69,21 +134,32 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL_SYNC: victoriametrics-logs-datasource@0.34.0
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nodejs-basics.json
     volumes:
       - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro,z
       - ./grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro,z
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro,z
+      - grafana-data:/var/lib/grafana
     ports:
-      - "3001:3000" # the api owns host 3000
-    depends_on: [prometheus, jaeger]
-    networks:
-      - deps
+      - "127.0.0.1:3001:3000" # the api owns host 3000
+    depends_on: [victoriametrics, victoria-logs, victoria-traces]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [deps]
 
 volumes:
-  prometheus_data:
+  victoria-metrics-data:
+  victoria-logs-data:
+  victoria-traces-data:
+  grafana-data:
+  fluent-bit-state:
 
 networks:
   deps:

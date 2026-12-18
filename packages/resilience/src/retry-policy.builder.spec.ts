@@ -16,10 +16,9 @@ function stub(env: Record<string, string | undefined>): ConfigService {
 
 describe("buildRetryPolicy", () => {
   meta({
-    epic: "nodejs-basics",
     feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilience", "unit"],
+    tags: ["unit"],
   });
 
   it("returns the defaults when nothing is set — dev path", async () => {
@@ -73,10 +72,9 @@ describe("buildRetryPolicy", () => {
 
 describe("withRetry", () => {
   meta({
-    epic: "nodejs-basics",
     feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilience", "unit"],
+    tags: ["unit"],
   });
 
   const fastPolicy: RetryPolicy = {

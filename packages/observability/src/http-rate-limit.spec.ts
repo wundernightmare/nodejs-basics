@@ -25,10 +25,9 @@ const get = (target: FastifyInstance, remoteAddress = "10.0.0.1", headers = {}) 
 
 describe("inbound rate limit", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["rate-limit", "unit"],
+    tags: ["unit"],
   });
 
   let capture: MetricsCapture;

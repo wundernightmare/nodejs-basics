@@ -35,10 +35,9 @@ function runtimeSources(): Map<string, string> {
 
 describe("log events catalog", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "logging",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["logging", "unit"],
+    tags: ["unit"],
   });
 
   const sources = runtimeSources();

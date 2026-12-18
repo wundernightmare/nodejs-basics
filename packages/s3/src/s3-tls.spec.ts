@@ -6,11 +6,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { Secret } from "@base/common";
-import { createPki, testCase } from "@base/testing";
+import { createPki, meta, testCase } from "@base/testing";
 
 import { S3Store } from "./s3-store.js";
 
 describe("S3Store TLS", () => {
+  meta({ feature: "security", owner: "@team-platform", tags: ["unit"] });
   it("trusts a private CA on a real HTTPS request", async () => {
     await testCase("NB-1377", "S3 TLS: the configured CA verifies a real server certificate");
     const pki = createPki();

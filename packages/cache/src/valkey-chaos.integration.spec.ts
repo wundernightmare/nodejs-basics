@@ -17,10 +17,9 @@ const infra = integration("valkey", "toxiproxy");
 
 describe.skipIf(infra.skip)("Valkey client under connection faults (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "cache",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["cache", "chaos", "integration"],
+    tags: ["integration", "chaos"],
   });
 
   let proxy: ServiceProxy;

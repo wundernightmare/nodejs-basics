@@ -3,6 +3,8 @@ import type { AddressInfo } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { meta, testCase } from "@base/testing";
+
 import { requireBearer } from "./admin-auth.js";
 
 /** Serves one guarded handler on an ephemeral port. */
@@ -29,6 +31,7 @@ function serve(
 }
 
 describe("requireBearer", () => {
+  meta({ feature: "security", owner: "@team-platform", tags: ["unit"] });
   let guarded: Awaited<ReturnType<typeof serve>>;
   let open: Awaited<ReturnType<typeof serve>>;
 
@@ -42,6 +45,7 @@ describe("requireBearer", () => {
   });
 
   it("rejects a missing token with 401 problem+json and WWW-Authenticate, logging at warn", async () => {
+    await testCase("NB-2110", "requireBearer");
     const res = await fetch(guarded.url, { method: "PUT" });
     expect(res.status).toBe(401);
     expect(res.headers.get("content-type")).toBe("application/problem+json");
@@ -60,6 +64,7 @@ describe("requireBearer", () => {
   });
 
   it("rejects a wrong token, a wrong length and a non-Bearer scheme", async () => {
+    await testCase("NB-2111", "requireBearer");
     for (const authorization of [
       "Bearer s3creT",
       "Bearer s3cret-but-longer",
@@ -72,6 +77,7 @@ describe("requireBearer", () => {
   });
 
   it("lets a matching token through", async () => {
+    await testCase("NB-2112", "requireBearer");
     const res = await fetch(guarded.url, {
       method: "PUT",
       headers: { authorization: "Bearer s3cret" },
@@ -81,6 +87,7 @@ describe("requireBearer", () => {
   });
 
   it("is a no-op when no token is configured", async () => {
+    await testCase("NB-2113", "requireBearer");
     const res = await fetch(open.url, { method: "PUT" });
     expect(res.status).toBe(200);
     expect(open.warn).not.toHaveBeenCalled();

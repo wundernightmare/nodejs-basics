@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { containerMemoryLimit, memoryBudget, reportMemoryBudget } from "./runtime-memory.js";
 
 const MIB = 1024 * 1024;
 
 describe("container memory budget", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("reads 'no limit' however the platform spells it", async () => {
     await testCase("NB-1204", "runtime: the container memory limit is read from the cgroup");
     expect(containerMemoryLimit(() => 0)).toBeUndefined();
@@ -38,7 +39,7 @@ describe("container memory budget", () => {
   });
 
   it("warns only when the heap can outgrow the container", async () => {
-    await testCase("NB-1205", "runtime: a heap limit above the container budget is reported");
+    await testCase("NB-2155", "runtime: a heap limit above the container budget is reported");
     const logger = {
       info: vi.fn<(o: Record<string, unknown>, m: string) => void>(),
       warn: vi.fn<(o: Record<string, unknown>, m: string) => void>(),

@@ -28,12 +28,11 @@ const saneSpec: fc.Arbitrary<BackoffSpec> = fc.record({
 const cap = (spec: BackoffSpec, attempt: number): number =>
   Math.max(0, Math.min(spec.minTimeout * Math.pow(spec.factor, attempt), spec.maxTimeout));
 
-describe("computeJitteredDelay (property)", () => {
+describe("computeJitteredDelay", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "resilient HTTP client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilient-client", "unit", "property"],
+    tags: ["unit", "property"],
   });
 
   it("is an integer in [0, maxTimeout] for every policy, attempt and draw", async () => {

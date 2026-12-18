@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { OutboundError } from "./resilient-client.errors.js";
 import {
@@ -17,6 +17,7 @@ import {
 } from "./resilient-client.pool.js";
 
 describe("logUrl", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("drops credentials and the query", async () => {
     await testCase("NB-1124", "outbound URLs are logged without credentials and query");
     expect(logUrl(new URL("https://user:pw@api.example.com:8443/v1/x?access_token=s3cret#f"))).toBe(
@@ -26,11 +27,14 @@ describe("logUrl", () => {
 });
 
 describe("matchesSelector", () => {
-  it("matches an exact URL with a full selector", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
+  it("matches an exact URL with a full selector", async () => {
+    await testCase("NB-2217", "matchesSelector");
     expect(matchesSelector("https://example.com/foo", "https://example.com/foo")).toBe(true);
   });
 
-  it("matches a URL with a wildcard placeholder", () => {
+  it("matches a URL with a wildcard placeholder", async () => {
+    await testCase("NB-2218", "matchesSelector");
     expect(
       matchesSelector(
         "https://graph.facebook.com/123456/events",
@@ -39,13 +43,15 @@ describe("matchesSelector", () => {
     ).toBe(true);
   });
 
-  it("does not match a different host", () => {
+  it("does not match a different host", async () => {
+    await testCase("NB-2219", "matchesSelector");
     expect(
       matchesSelector("https://evil.com/123456/events", "://graph.facebook.com{pixel_id}/events"),
     ).toBe(false);
   });
 
-  it("matches a URL with multiple placeholders", () => {
+  it("matches a URL with multiple placeholders", async () => {
+    await testCase("NB-2220", "matchesSelector");
     expect(
       matchesSelector(
         "https://api.example.com/v1/users/42/posts/7",
@@ -54,43 +60,53 @@ describe("matchesSelector", () => {
     ).toBe(true);
   });
 
-  it("does not match when path part is missing", () => {
+  it("does not match when path part is missing", async () => {
+    await testCase("NB-2221", "matchesSelector");
     expect(
       matchesSelector("https://api.example.com/v1/users", "://api.example.com/v1/users{uid}/posts"),
     ).toBe(false);
   });
 
-  it("matches a plain selector with no placeholders", () => {
+  it("matches a plain selector with no placeholders", async () => {
+    await testCase("NB-2222", "matchesSelector");
     expect(matchesSelector("https://api.example.com/status", "://api.example.com")).toBe(true);
   });
 
-  it("does not match an unrelated URL against a plain selector", () => {
+  it("does not match an unrelated URL against a plain selector", async () => {
+    await testCase("NB-2223", "matchesSelector");
     expect(matchesSelector("https://other.com/status", "://api.example.com")).toBe(false);
   });
 });
 
 describe("extractBaseUrl", () => {
-  it("extracts origin from a full https URL", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
+  it("extracts origin from a full https URL", async () => {
+    await testCase("NB-2224", "extractBaseUrl");
     expect(extractBaseUrl("https://api.example.com/foo?bar=1")).toBe("https://api.example.com");
   });
 
-  it("prefixes https:// when selector starts with ://", () => {
+  it("prefixes https:// when selector starts with ://", async () => {
+    await testCase("NB-2225", "extractBaseUrl");
     expect(extractBaseUrl("://graph.facebook.com{pixel_id}/events")).toBe(
       "https://graph.facebook.com",
     );
   });
 
-  it("handles http:// scheme", () => {
+  it("handles http:// scheme", async () => {
+    await testCase("NB-2226", "extractBaseUrl");
     expect(extractBaseUrl("http://localhost:8080/path")).toBe("http://localhost:8080");
   });
 
-  it("throws for an unrecognisable selector", () => {
+  it("throws for an unrecognisable selector", async () => {
+    await testCase("NB-2227", "extractBaseUrl");
     expect(() => extractBaseUrl("not-a-url")).toThrow("Cannot derive base URL");
   });
 });
 
 describe("StaticConfigAdapter", () => {
-  it("returns the provided targets array", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
+  it("returns the provided targets array", async () => {
+    await testCase("NB-2228", "StaticConfigAdapter");
     const targets = [{ name: "t1", selector: "://example.com" }];
     const adapter = new StaticConfigAdapter(targets);
     expect(adapter.load()).toBe(targets);
@@ -98,7 +114,9 @@ describe("StaticConfigAdapter", () => {
 });
 
 describe("FunctionConfigAdapter", () => {
-  it("calls the getter function each time load() is called", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
+  it("calls the getter function each time load() is called", async () => {
+    await testCase("NB-2229", "FunctionConfigAdapter");
     let call = 0;
     const getter = () => {
       call++;
@@ -113,6 +131,7 @@ describe("FunctionConfigAdapter", () => {
 // Uses a real local HTTP server so no mock injection into ResilientPool internals is needed.
 
 describe("ResilientPool", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   let server: ReturnType<typeof createServer>;
   let port: number;
   let responses: Array<{ status: number; body: string }>;
@@ -162,6 +181,7 @@ describe("ResilientPool", () => {
   }
 
   it("sends a request to the matching target", async () => {
+    await testCase("NB-2230", "ResilientPool");
     const pool = makePool();
     const url = `http://127.0.0.1:${port}/health`;
     const res = await pool.send(url, { method: "GET", path: "/health" });
@@ -170,6 +190,7 @@ describe("ResilientPool", () => {
   });
 
   it("throws OutboundError.noMatchingTarget for unknown URL", async () => {
+    await testCase("NB-2231", "ResilientPool");
     const pool = makePool();
     await expect(
       pool.send("https://unknown-host-xyz.example.com/foo", {
@@ -183,6 +204,7 @@ describe("ResilientPool", () => {
   });
 
   it("throws shuttingDown after shutdown() is called", async () => {
+    await testCase("NB-2232", "ResilientPool");
     const pool = makePool();
     await pool.shutdown(1_000);
 
@@ -193,13 +215,15 @@ describe("ResilientPool", () => {
     );
   });
 
-  it("circuitBreakerStates() returns closed for all targets initially", () => {
+  it("circuitBreakerStates() returns closed for all targets initially", async () => {
+    await testCase("NB-2233", "ResilientPool");
     const pool = makePool();
     const states = pool.circuitBreakerStates();
     expect(states["local_api"]).toBe("closed");
   });
 
   it("propagates error from target and records failure metrics", async () => {
+    await testCase("NB-2234", "ResilientPool");
     const pool = makePool();
     // 503 with maxRetries:0 → retriesExhausted → ResilientPool catches + records failure
     responses.push({ status: 503, body: "unavailable" });
@@ -336,6 +360,7 @@ describe("ResilientPool", () => {
   });
 
   it("returns response from the correct target path", async () => {
+    await testCase("NB-2235", "ResilientPool");
     const pool = makePool();
     responses.push({ status: 201, body: JSON.stringify({ created: true }) });
 
@@ -346,6 +371,7 @@ describe("ResilientPool", () => {
   });
 
   it("wraps non-OutboundError into OutboundError.network on failure", async () => {
+    await testCase("NB-2236", "ResilientPool");
     const pool = makePool();
     // 400 response → ResilientClient throws OutboundError.clientError
     // ResilientPool wraps it in the catch branch
@@ -359,6 +385,7 @@ describe("ResilientPool", () => {
   });
 
   it("handles query string in URL during routing", async () => {
+    await testCase("NB-2237", "ResilientPool");
     const pool = makePool();
     responses.push({ status: 200, body: JSON.stringify({ q: true }) });
 
@@ -368,7 +395,8 @@ describe("ResilientPool", () => {
     await pool.shutdown(1_000);
   });
 
-  it("routes to first matching target when multiple selectors overlap", () => {
+  it("routes to first matching target when multiple selectors overlap", async () => {
+    await testCase("NB-2238", "ResilientPool");
     const pool = ResilientPool.fromAdapter(
       new StaticConfigAdapter([
         { name: "specific", selector: `http://127.0.0.1:${port}/api/v2` },
@@ -382,6 +410,7 @@ describe("ResilientPool", () => {
 });
 
 describe("outcomeOf", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("spells the outcome label as the metrics contract does", async () => {
     await testCase("NB-1231", "http_client outcome label uses the contract's names");
     expect(outcomeOf(204)).toBe("2xx");

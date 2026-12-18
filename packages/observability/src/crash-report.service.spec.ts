@@ -4,11 +4,12 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { writeCrashReport } from "./crash-report.service.js";
 
 describe("CrashReportService report", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("keeps the diagnostic data but never writes the process environment", async () => {
     await testCase("NB-1383", "Crash diagnostics: environment credentials stay out of the report");
     const dir = mkdtempSync(join(tmpdir(), "crash-report-"));

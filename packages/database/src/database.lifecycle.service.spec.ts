@@ -9,10 +9,9 @@ const pool = (): Pool => ({ end: vi.fn(async () => undefined) }) as unknown as P
 
 describe("DatabaseLifecycleService", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "database",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["database"],
+    tags: ["unit"],
   });
 
   it("ends both pools", async () => {

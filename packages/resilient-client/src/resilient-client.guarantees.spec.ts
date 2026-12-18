@@ -4,7 +4,7 @@ import { Readable } from "node:stream";
 import type { Dispatcher } from "undici";
 import { describe, expect, it, vi } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { MemoryCache } from "./resilient-client.cache.js";
 import { ResilientClient } from "./resilient-client.js";
@@ -75,6 +75,7 @@ function client(dispatcher: Dispatcher, overrides: ResilientClientConfig = {}): 
 }
 
 describe("ResilientClient — what is retried", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it.each(["POST", "PATCH"] as const)(
     "does not retry %s: it may not be sent twice",
     async (method) => {
@@ -89,7 +90,7 @@ describe("ResilientClient — what is retried", () => {
   );
 
   it.each(["GET", "HEAD", "OPTIONS", "PUT", "DELETE"] as const)("retries %s", async (method) => {
-    await testCase("NB-1110", "only idempotent requests are retried");
+    await testCase("NB-2213", "only idempotent requests are retried");
     const { dispatcher, calls } = scripted([reply(503), reply(200)]);
     const res = await client(dispatcher).request({ path: "/x", method });
     expect(res.statusCode).toBe(200);
@@ -126,7 +127,7 @@ describe("ResilientClient — what is retried", () => {
   });
 
   it.each([501, 505])("does not retry status %i", async (status) => {
-    await testCase("NB-1113", "retryable statuses: 408, 425, 429 and 5xx except 501 and 505");
+    await testCase("NB-2214", "retryable statuses: 408, 425, 429 and 5xx except 501 and 505");
     const { dispatcher, calls } = scripted([reply(status), reply(200)]);
     await expect(client(dispatcher).request({ path: "/x", method: "GET" })).rejects.toMatchObject({
       errorType: "server_error",
@@ -137,6 +138,7 @@ describe("ResilientClient — what is retried", () => {
 });
 
 describe("ResilientClient — Retry-After", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("waits at least Retry-After before the next attempt", async () => {
     await testCase("NB-1114", "Retry-After is honoured when it fits retry.maxTimeout");
     const { dispatcher, calls } = scripted([reply(429, { "retry-after": "1" }), reply(200)]);
@@ -173,6 +175,7 @@ describe("ResilientClient — Retry-After", () => {
 });
 
 describe("ResilientClient — attempt timeout", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("cancels an attempt after attemptTimeoutMs and retries it", async () => {
     await testCase("NB-1117", "each attempt has its own timeout");
     const { dispatcher, calls } = scripted([{ hangMs: 5_000 }, reply(200)]);
@@ -184,7 +187,7 @@ describe("ResilientClient — attempt timeout", () => {
   });
 
   it("reports timeout (transient) when every attempt times out", async () => {
-    await testCase("NB-1117", "each attempt has its own timeout");
+    await testCase("NB-2215", "each attempt has its own timeout");
     const { dispatcher, calls } = scripted([{ hangMs: 5_000 }]);
     const c = client(dispatcher, {
       attemptTimeoutMs: 20,
@@ -213,6 +216,7 @@ describe("ResilientClient — attempt timeout", () => {
 });
 
 describe("ResilientClient — retry budget", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("stops retrying once the budget of the window is spent", async () => {
     await testCase("NB-1119", "retries are capped at minRetries + ratio × requests per window");
     const { dispatcher, calls } = scripted([reply(503)]);
@@ -237,6 +241,7 @@ describe("ResilientClient — retry budget", () => {
 });
 
 describe("ResilientClient — what the breaker counts", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   const trip: ResilientClientConfig = {
     circuitBreaker: { volumeThreshold: 1, errorThresholdPercentage: 1, resetTimeout: 60_000 },
     retry: { maxRetries: 0 },
@@ -255,7 +260,7 @@ describe("ResilientClient — what the breaker counts", () => {
   });
 
   it("a budget that is already spent says nothing about the dependency", async () => {
-    await testCase("NB-1120", "4xx, a spent budget and a caller abort do not open the breaker");
+    await testCase("NB-2216", "4xx, a spent budget and a caller abort do not open the breaker");
     const { dispatcher } = scripted([reply(200)]);
     const c = client(dispatcher, { ...trip, getRemainingMs: () => 0 });
     for (let i = 0; i < 5; i++) {
@@ -311,6 +316,7 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
 }
 
 describe("ResilientClient — an answer that comes after the caller stopped waiting", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("is discarded: the caller got its timeout, the late body is closed", async () => {
     await testCase("NB-1326", "a response that arrives after the attempt timeout is discarded");
     // A transport that ignores the signal — what undici does while it is
@@ -368,6 +374,7 @@ describe("ResilientClient — an answer that comes after the caller stopped wait
 });
 
 describe("ResilientClient — a connection that cannot be made", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("the attempt timeout and the caller's budget end a call stuck in the TLS handshake", async () => {
     await testCase("NB-1325", "the attempt timeout covers making the connection");
     // Accepts the TCP connection and never says a word: a TLS handshake that hangs.
@@ -422,6 +429,7 @@ async function* cutOff(): AsyncGenerator<string> {
 }
 
 describe("ResilientClient — what is cached", () => {
+  meta({ feature: "resilience", owner: "@team-platform", tags: ["unit"] });
   it("does not cache or return a body whose read failed part-way", async () => {
     await testCase("NB-1372", "a response whose body read fails is an error and is not cached");
     const request = vi.fn(() =>

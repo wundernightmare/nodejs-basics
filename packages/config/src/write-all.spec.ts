@@ -24,10 +24,9 @@ const { writeAll } = await import("./config.loader.js");
 
 describe("writeAll", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "config",
+    feature: "runtime",
     owner: "@team-platform",
-    tags: ["config", "unit"],
+    tags: ["unit"],
   });
   beforeEach(() => {
     writes.length = 0;
