@@ -6,14 +6,14 @@ import { expect, test } from "@playwright/test";
 import { LOG_EVENTS } from "@base/logger/log-events";
 import { logEnvelopeProblems } from "@base/testing/log-envelope";
 
-import { E2E, meta, testCase } from "../fixtures/meta.js";
+import { E2E, meta, testCase, type Meta } from "../fixtures/meta.js";
 import { LOG_DIR, SPAWN } from "../fixtures/services.js";
 import { API_ADMIN_URL, WORKER_ADMIN_URL } from "../helpers/env.js";
 
 const read = (name: string): string[] =>
   fs.readFileSync(path.join(LOG_DIR, `${name}.log`), "utf8").split("\n");
 
-const FEATURE = { ...E2E, feature: "health & observability" };
+const FEATURE: Meta = { ...E2E, feature: "telemetry" };
 
 test.describe("log contract", () => {
   // The spawned api, worker (and migrate) write their output to files; the stack's

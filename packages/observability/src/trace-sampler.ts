@@ -22,10 +22,10 @@ export interface TraceSamplerOptions {
   /** OTEL_TRACES_SAMPLER_RATIO as it is in the environment. */
   ratio?: string | undefined;
   /**
-   * Follow the sampled flag of a remote parent (OTEL_TRACES_TRUST_REMOTE_PARENT).
-   * Default: true.
+   * Redraw the sampling decision of a remote parent and drop its tracestate
+   * (OTEL_TRACES_REDRAW_REMOTE_PARENT). Default: false.
    */
-  trustRemoteParent?: boolean;
+  redrawRemoteParent?: boolean;
   /** Record the spans that are not sampled: the retroactive buffer keeps them. */
   recordUnsampled?: boolean;
 }
@@ -47,13 +47,13 @@ const NO_STATE = new TraceState();
 
 class TraceSampler implements Sampler {
   readonly #root: Sampler;
-  readonly #trustRemote: boolean;
+  readonly #redrawRemote: boolean;
   readonly #recordUnsampled: boolean;
   readonly #draw = new RandomIdGenerator();
 
   constructor(options: TraceSamplerOptions) {
     this.#root = new TraceIdRatioBasedSampler(samplerRatio(options.ratio));
-    this.#trustRemote = options.trustRemoteParent ?? true;
+    this.#redrawRemote = options.redrawRemoteParent ?? false;
     this.#recordUnsampled = options.recordUnsampled ?? false;
   }
 
@@ -82,7 +82,7 @@ class TraceSampler implements Sampler {
   ): SamplingResult {
     const parent = trace.getSpanContext(context);
     const valid = parent !== undefined && isSpanContextValid(parent);
-    const untrusted = valid && !this.#trustRemote && parent.isRemote === true;
+    const untrusted = valid && this.#redrawRemote && parent.isRemote === true;
     // What the new span inherits: nothing from a parent that is not there or
     // not trusted. (The tracer keeps the parent's tracestate unless it is
     // given another, so "nothing" has to be said with an empty one.)
@@ -126,7 +126,7 @@ class TraceSampler implements Sampler {
 
   toString(): string {
     const parts = [`root:${this.#root.toString()}`];
-    if (!this.#trustRemote) parts.push("remote:redrawn");
+    if (this.#redrawRemote) parts.push("remote:redrawn");
     if (this.#recordUnsampled) parts.push("unsampled:recorded");
     return `ParentBased{${parts.join(",")}}`;
   }

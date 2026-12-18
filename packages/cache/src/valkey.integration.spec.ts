@@ -16,10 +16,9 @@ const infra = integration("valkey");
 
 describe.skipIf(infra.skip)("valkey client (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "cache",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["cache", "integration"],
+    tags: ["integration"],
   });
 
   const prefix = unique("cache");

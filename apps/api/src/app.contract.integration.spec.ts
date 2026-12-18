@@ -23,10 +23,9 @@ function problem(res: LightMyRequestResponse): Record<string, unknown> {
 
 describe.skipIf(infra.skip)("apps/api HTTP contract (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "tasks API",
+    feature: "api",
     owner: "@team-platform",
-    tags: ["api", "contract", "integration"],
+    tags: ["integration", "contract"],
   });
 
   let app: NestFastifyApplication;

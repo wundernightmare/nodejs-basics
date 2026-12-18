@@ -21,6 +21,8 @@ const KEYS = [
   "HEAP_OOM_POLL_INTERVAL_MS",
   "LOG_LEVEL_MAX_TTL",
   "OTEL_SERVICE_NAME",
+  "OTEL_TRACES_TRUST_REMOTE_PARENT",
+  "OTEL_TRACES_REDRAW_REMOTE_PARENT",
   "ALLOWED_ORIGINS",
   "VALKEY_URL",
   "VALKEY_PASSWORD",
@@ -39,10 +41,9 @@ function loader(): Promise<typeof import("./config.loader.js")> {
 
 describe("yamlConfigLoader + configSnapshot", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "config",
+    feature: "runtime",
     owner: "@team-platform",
-    tags: ["config", "unit"],
+    tags: ["unit"],
   });
 
   let dir: string;
@@ -193,6 +194,15 @@ describe("yamlConfigLoader + configSnapshot", () => {
     const { yamlConfigLoader } = await loader();
     expect(() => yamlConfigLoader()).toThrow('OUTBOX_BATCH_SIZE="0": expected an integer >= 1');
     expect(process.env["DATABASE_URL"]).toBe("postgresql://app:app@localhost:5432/app");
+  });
+
+  it("refuses the retired remote-parent key instead of silently reversing its meaning", async () => {
+    await testCase("NB-4001", "Config: retired telemetry keys fail at boot");
+    process.env["OTEL_TRACES_TRUST_REMOTE_PARENT"] = "false";
+    const { yamlConfigLoader } = await loader();
+    expect(() => yamlConfigLoader()).toThrow(
+      "OTEL_TRACES_TRUST_REMOTE_PARENT is retired: set OTEL_TRACES_REDRAW_REMOTE_PARENT to the opposite value",
+    );
   });
 
   it("loads the shipped example config without a problem", async () => {

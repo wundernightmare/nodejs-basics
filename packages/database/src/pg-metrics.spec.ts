@@ -23,7 +23,7 @@ function fakePool(fail: (text: string) => boolean): { pool: Pool; client: PoolCl
 }
 
 describe("Postgres client metrics", () => {
-  meta({ epic: "nodejs-basics", feature: "database", owner: "@team-platform", tags: ["metrics"] });
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   let capture: MetricsCapture;
   beforeEach(() => {
     capture = captureMetrics();

@@ -131,7 +131,7 @@ export function setupTelemetry(options: SetupTelemetryOptions = {}): TelemetryHa
     resource,
     sampler: traceSampler({
       ratio: process.env["OTEL_TRACES_SAMPLER_RATIO"],
-      trustRemoteParent: readBool(processEnv, "OTEL_TRACES_TRUST_REMOTE_PARENT"),
+      redrawRemoteParent: readBool(processEnv, "OTEL_TRACES_REDRAW_REMOTE_PARENT"),
       recordUnsampled: retro !== undefined,
     }),
     spanProcessors: [retro ?? batch],

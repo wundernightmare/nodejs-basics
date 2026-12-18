@@ -60,7 +60,7 @@ const backends: Backend[] = [
 ];
 
 describe.each(backends)("JobQueue on $name (integration)", (backend) => {
-  meta({ epic: "nodejs-basics", feature: "jobs", owner: "@team-platform", tags: ["integration"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["integration"] });
   const closers: Array<() => Promise<void>> = [];
   let capture: MetricsCapture | undefined;
   afterAll(async () => {

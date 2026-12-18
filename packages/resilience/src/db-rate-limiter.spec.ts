@@ -28,10 +28,9 @@ const tick = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 
 describe("buildDbRateLimiter", () => {
   meta({
-    epic: "nodejs-basics",
     feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilience", "unit"],
+    tags: ["unit"],
   });
 
   it("returns the defaults when nothing is set — disabled pass-through", async () => {
@@ -70,10 +69,9 @@ describe("buildDbRateLimiter", () => {
 
 describe("DbRateLimiter", () => {
   meta({
-    epic: "nodejs-basics",
     feature: "resilience",
     owner: "@team-platform",
-    tags: ["resilience", "unit"],
+    tags: ["unit"],
   });
 
   it("acts as a pass-through when disabled — no allocations, no bookkeeping", async () => {

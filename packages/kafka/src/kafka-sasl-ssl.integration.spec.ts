@@ -22,10 +22,9 @@ const appLogger = new AppLogger(pinoLogger.child({}, { level: "silent" }));
 
 describe.skipIf(brokers === undefined)("kafka over SASL_SSL (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "kafka",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["kafka", "integration"],
+    tags: ["integration"],
   });
 
   const example = join(workspaceRoot(), "examples/kafka-sasl-ssl");

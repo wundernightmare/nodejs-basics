@@ -40,7 +40,7 @@ const refused = (): FakeProducer => fake(() => Promise.reject(new Error("broker 
 const record = { topic: "t", messages: [{ value: "v" }] };
 
 describe("KafkaProducerService", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   beforeEach(() => {
     vi.useFakeTimers();
   });

@@ -11,15 +11,17 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   containerRuntimeAvailable,
   createPki,
-  type GrpcServer,
+  meta,
   startGrpcServer,
   testCase,
+  type GrpcServer,
   unique,
 } from "@base/testing";
 
 const runtime = await containerRuntimeAvailable();
 
 describe.skipIf(!runtime)("OTLP over TLS (integration)", { timeout: 120_000 }, () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["integration"] });
   let server: GrpcServer | undefined;
 
   afterAll(async () => {

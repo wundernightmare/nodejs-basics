@@ -77,7 +77,7 @@ const failing = (err: Error = new Error("down")): (() => Promise<void>) =>
   vi.fn(() => Promise.reject(err));
 
 describe("KafkaConsumerRunner.handleMessage", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -273,7 +273,7 @@ describe("KafkaConsumerRunner.handleMessage", () => {
 });
 
 describe("KafkaConsumerRunner — time limits", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   beforeEach(() => {
     vi.useFakeTimers();
   });

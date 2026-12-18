@@ -14,10 +14,9 @@ const infra = integration("postgres", "kafka");
 
 describe.skipIf(infra.skip)("apps/worker on Kafka + Postgres (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "jobs",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["worker", "integration"],
+    tags: ["integration"],
   });
 
   let app: INestApplicationContext;

@@ -33,8 +33,8 @@ type Internals = {
 };
 const internals = (r: OutboxRelay): Internals => r as unknown as Internals;
 
-describe("OutboxRelay (unit)", () => {
-  meta({ epic: "nodejs-basics", feature: "outbox", owner: "@team-platform", tags: ["outbox"] });
+describe("OutboxRelay", () => {
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   beforeEach(() => {
     vi.useFakeTimers();
   });

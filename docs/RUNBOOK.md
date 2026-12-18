@@ -48,7 +48,7 @@ Logs are one JSON object per line (envelope: `docs/log-envelope.schema.json`);
 
 Find the request: every error response carries `errorId` and `request_id`;
 both are fields of the matching log line (`error.id`, `http.request.id`), and
-the log line carries `trace.id` for the trace in Jaeger. A line with
+the log line carries `trace.id` for the trace in VictoriaTraces. A line with
 `trace.unsampled_id` instead belongs to a trace that was not sampled: search
 the logs by that id (every service of the request has it), there is no trace
 to open. A `warn` or `error` line normally has `trace.id` even at a low

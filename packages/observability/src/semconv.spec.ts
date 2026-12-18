@@ -10,10 +10,9 @@ import { SEMCONV_SCHEMA_URL } from "./setup-telemetry.js";
 
 describe("telemetry schema URL", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["tracing", "unit"],
+    tags: ["unit"],
   });
 
   it("names the semantic-conventions version the code is built against", async () => {

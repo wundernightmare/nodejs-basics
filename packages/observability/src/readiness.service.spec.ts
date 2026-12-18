@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { AppLogger, pinoLogger } from "@base/logger";
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { type ReadinessCheck, ReadinessService } from "./readiness.service.js";
 
@@ -20,11 +20,14 @@ const failing: ReadinessCheck = {
 };
 
 describe("ReadinessService", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("is ok when every check passes", async () => {
+    await testCase("NB-2127", "ReadinessService");
     expect(await service([ok]).check()).toEqual({ status: "ok", ok: true, checks: { db: "ok" } });
   });
 
   it("a failing critical check is not_ready", async () => {
+    await testCase("NB-2128", "ReadinessService");
     const result = await service([ok, failing]).check();
     expect(result).toEqual({
       status: "not_ready",
@@ -47,12 +50,14 @@ describe("ReadinessService", () => {
   });
 
   it("a failing optional check is degraded but still ready", async () => {
+    await testCase("NB-2129", "ReadinessService");
     const result = await service([ok, { ...failing, optional: true }]).check();
     expect(result.status).toBe("degraded");
     expect(result.ok).toBe(true);
   });
 
   it("times out a hanging check", async () => {
+    await testCase("NB-2130", "ReadinessService");
     const hang: ReadinessCheck = {
       name: "slow",
       check: () => new Promise(() => {}),
@@ -64,6 +69,7 @@ describe("ReadinessService", () => {
   });
 
   it("register() adds or replaces a check by name at runtime", async () => {
+    await testCase("NB-2131", "ReadinessService");
     const s = service([]);
     s.register(failing);
     expect((await s.check()).status).toBe("not_ready");
@@ -117,6 +123,7 @@ describe("ReadinessService", () => {
   });
 
   it("closing the gate (beforeApplicationShutdown) makes it not_ready regardless of checks", async () => {
+    await testCase("NB-2132", "ReadinessService");
     const s = service([ok]);
     await s.beforeApplicationShutdown("SIGTERM");
     expect(s.isReady).toBe(false);

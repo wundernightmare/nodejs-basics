@@ -20,10 +20,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("SqlTaskRepository (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "tasks API",
+    feature: "api",
     owner: "@team-platform",
-    tags: ["api", "tasks", "integration"],
+    tags: ["integration"],
   });
 
   let pool: Pool;

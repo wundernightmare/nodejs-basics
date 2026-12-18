@@ -74,7 +74,7 @@ const env = stub({
 });
 
 describe("effective librdkafka config", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
 
   // librdkafka dumps canonical names: fetch.message.max.bytes is the canonical
   // max.partition.fetch.bytes, compression.codec of compression.type,

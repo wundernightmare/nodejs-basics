@@ -6,16 +6,17 @@ import {
   BLOB_SHA256,
   BLOB_SIZE,
   createPki,
-  type HttpStack,
+  HttpStack,
   integration,
   KAFKA_JSON,
   KAFKA_V2,
   meta,
-  type Pki,
-  type Proxy,
+  Pki,
   proxiedPort,
+  Proxy,
   startHttpStack,
   testCase,
+  testTags,
   unique,
 } from "@base/testing";
 
@@ -94,10 +95,9 @@ describe.skipIf(infra.skip)(
   { timeout: 60_000 },
   () => {
     meta({
-      epic: "nodejs-basics",
-      feature: "resilient-client",
+      feature: "resilience",
       owner: "@team-platform",
-      tags: ["http-client", "integration"],
+      tags: ["integration"],
     });
 
     let pki: Pki;
@@ -450,7 +450,7 @@ describe.skipIf(infra.skip)(
       );
     });
 
-    describe("chaos", () => {
+    describe("network failures", () => {
       let viaTls: Proxy;
       let viaPlain: Proxy;
       let viaApi: Proxy;
@@ -499,6 +499,7 @@ describe.skipIf(infra.skip)(
         "the TLS handshake fails under a live TCP connection — $name",
         async ({ inject, errorType, within }) => {
           await testCase("NB-1319", "HTTP chaos: faults during the TLS handshake");
+          await testTags("chaos");
           const api = client(`https://${viaTls.address}`, {
             attemptTimeoutMs: 500,
             retry: { maxRetries: 0 },
@@ -519,6 +520,7 @@ describe.skipIf(infra.skip)(
 
       it("a handshake delivered in 16-byte pieces is still a handshake", async () => {
         await testCase("NB-1320", "HTTP chaos: a slow, fragmented handshake");
+        await testTags("chaos");
         const api = client(`https://${viaTls.address}`);
         const slices = { average_size: 16, size_variation: 4, delay: 300 };
         await viaTls.toxic("slicer", slices, "downstream");
@@ -529,6 +531,7 @@ describe.skipIf(infra.skip)(
 
       it("an outage that ends while the client is still retrying ends in a success", async () => {
         await testCase("NB-1321", "HTTP chaos: an outage heals during the retries");
+        await testTags("chaos");
         const api = client(`https://${viaTls.address}`, {
           retry: { maxRetries: 11, minTimeout: 100, maxTimeout: 300, budget: false },
         });
@@ -547,6 +550,7 @@ describe.skipIf(infra.skip)(
 
       it("a body that arrives too slowly runs into the attempt timeout, in the middle of the data", async () => {
         await testCase("NB-1322", "HTTP chaos: a throttled body");
+        await testTags("chaos");
         const api = client(`https://${viaTls.address}`, {
           attemptTimeoutMs: 600,
           retry: { maxRetries: 0 },
@@ -583,6 +587,7 @@ describe.skipIf(infra.skip)(
         "idle connections killed behind the client's back ($name): an idempotent request never surfaces it",
         async ({ base, proxy }) => {
           await testCase("NB-1323", "HTTP chaos: idle connections killed");
+          await testTags("chaos");
           const api = client(base()); // the suite's policy: two retries
           const before = await whoami(api);
 
@@ -606,6 +611,7 @@ describe.skipIf(infra.skip)(
       // how many records the topic ends up with.
       it("a lost acknowledgement: a POST is sent once; with an Idempotency-Key it is retried, and this server stores every attempt", async () => {
         await testCase("NB-1324", "HTTP chaos: a lost acknowledgement");
+        await testTags("chaos");
         const [once, keyed] = [await topic(), await topic()];
         const base = `http://${viaApi.address}`;
         // Warm up through the proxy, with a client that can wait: the broker's

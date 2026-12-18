@@ -25,10 +25,9 @@ afterAll(() => {
 
 describe("valkey config builder", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "cache",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["cache", "unit"],
+    tags: ["unit"],
   });
 
   it("parses host, port, db and credentials from VALKEY_URL", async () => {

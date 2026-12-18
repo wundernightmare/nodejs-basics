@@ -33,10 +33,9 @@ function poolOf(url: string, extra: Record<string, string> = {}): Pool {
 
 describe.skipIf(infra.skip)("pg pool and unit of work under faults (chaos)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "database",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["database", "chaos", "integration"],
+    tags: ["integration", "chaos"],
   });
 
   const table = unique("chaos");

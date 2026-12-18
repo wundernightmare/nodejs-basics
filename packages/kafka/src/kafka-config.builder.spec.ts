@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("kafka config builders", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
 
   it("defaults: local plaintext broker, durable lz4 producer, bounded queues, manual commit", async () => {
     await testCase("NB-789", "kafka defaults");

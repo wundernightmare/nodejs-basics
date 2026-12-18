@@ -8,7 +8,7 @@ import { Redis as Valkey } from "iovalkey";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import { describe, expect, it } from "vitest";
 
-import { containerRuntimeAvailable, createPki, testCase, unique } from "@base/testing";
+import { containerRuntimeAvailable, createPki, meta, testCase, unique } from "@base/testing";
 
 import { CacheAside } from "./cache-aside.js";
 import { ValkeyRemote } from "./tier-cache.valkey.js";
@@ -85,6 +85,7 @@ describe.skipIf(!runtime)(
   "Valkey topologies and Lua CAS (integration)",
   { timeout: 120_000 },
   () => {
+    meta({ feature: "data", owner: "@team-platform", tags: ["integration"] });
     it("runs Lua CAS and repairs a corrupt entry on Valkey 7.2", async () => {
       await testCase("NB-1373", "Valkey 7.2: Lua compare-and-set replaces corrupt data");
       const port = await freePort();

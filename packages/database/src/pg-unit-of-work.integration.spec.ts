@@ -12,10 +12,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("PgUnitOfWork (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "database",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["database", "integration"],
+    tags: ["integration"],
   });
 
   const table = unique("uow");

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { BackgroundPanicError, guardBackground } from "./background-guard.js";
 
@@ -16,6 +16,7 @@ function harness() {
 }
 
 describe("guardBackground", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("turns a bug in a background task into a count, a log line with the stack and an orderly stop", async () => {
     await testCase("NB-1249", "Guard: a panic in a background task stops the process in order");
     const capture = captureMetrics();

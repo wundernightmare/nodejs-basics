@@ -23,7 +23,7 @@ function fakeHost(): ArgumentsHost {
 }
 
 describe("ProblemFallbackFilter", () => {
-  meta({ epic: "nodejs-basics", feature: "errors", owner: "@team-platform", tags: ["api"] });
+  meta({ feature: "api", owner: "@team-platform", tags: ["unit"] });
 
   it("answers an unplanned error with a 500 problem that carries an errorId, never the message", async () => {
     await testCase("NB-974", "the last-resort 500 is still RFC 9457, without leaking internals");

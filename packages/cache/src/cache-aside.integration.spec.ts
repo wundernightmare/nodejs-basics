@@ -1,7 +1,7 @@
 import { Redis as Valkey } from "iovalkey";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { integration, meta, proxied, testCase, unique } from "@base/testing";
+import { integration, meta, proxied, testCase, testTags, unique } from "@base/testing";
 import type { ServiceProxy } from "@base/testing";
 
 import { CacheAside } from "./cache-aside.js";
@@ -15,10 +15,9 @@ const infra = integration("valkey", "toxiproxy");
 
 describe.skipIf(infra.skip)("CacheAside (integration, chaos)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "cache",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["cache", "chaos", "integration"],
+    tags: ["integration"],
   });
 
   const prefix = unique("aside");
@@ -105,6 +104,7 @@ describe.skipIf(infra.skip)("CacheAside (integration, chaos)", () => {
 
   it("a cache that is down: the read answers from the source, in bounded time", async () => {
     await testCase("NB-1165", "Valkey unreachable: cache-aside degrades to the loader");
+    await testTags("chaos");
     const aside = new CacheAside(client, { logger: { warn } });
     await cache.down();
     const started = Date.now();
@@ -118,6 +118,7 @@ describe.skipIf(infra.skip)("CacheAside (integration, chaos)", () => {
 
   it("a cache that stops answering: the read waits no longer than the command timeout", async () => {
     await testCase("NB-1166", "Valkey silent: cache-aside is bounded by the command timeout");
+    await testTags("chaos");
     const aside = new CacheAside(client, { logger: { warn } });
     await cache.toxic("timeout", { timeout: 0 });
     const started = Date.now();
@@ -130,6 +131,7 @@ describe.skipIf(infra.skip)("CacheAside (integration, chaos)", () => {
 
   it("caches again once Valkey is back", async () => {
     await testCase("NB-1167", "cache-aside recovers after a Valkey outage");
+    await testTags("chaos");
     const key = `${prefix}:back`;
     const aside = new CacheAside(client);
     await cache.down();

@@ -35,10 +35,9 @@ function setup(): {
 
 describe("kafkaLogger", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "kafka",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["kafka", "logging"],
+    tags: ["unit"],
   });
 
   it("maps the library's extras to kafka.* fields and drops its timestamp", async () => {

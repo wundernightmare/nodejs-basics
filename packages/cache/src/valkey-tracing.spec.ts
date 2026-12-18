@@ -40,10 +40,9 @@ const inSpan = <T>(fn: () => T): T =>
 
 describe("valkey tracing", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "tracing",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["cache", "tracing", "unit"],
+    tags: ["unit"],
   });
 
   beforeEach(() => {

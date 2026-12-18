@@ -11,19 +11,19 @@ import {
   type Collector,
   COLLECTOR_IMAGE,
   containerRuntimeAvailable,
-  type Jaeger,
-  JAEGER_IMAGE,
+  type VictoriaTraces,
+  VICTORIA_TRACES_IMAGE,
   meta,
   OBSERVABILITY_COMPOSE_PATH,
   startCollector,
-  startJaeger,
+  startVictoriaTraces,
   testCase,
   unique,
 } from "@base/testing";
 
 import { traceSampler } from "./trace-sampler.js";
 
-/** Verify each shipped collector policy against Jaeger; a final sentinel proves absence. */
+/** Verify each shipped collector policy against VictoriaTraces; a final sentinel proves absence. */
 const runtime = await containerRuntimeAvailable();
 
 /** A service exporting to `collector`, sampling at the head like a real one. */
@@ -42,7 +42,7 @@ function send(
   tracer: Tracer,
   name: string,
   shape: { ms?: number; error?: boolean; subject?: unknown } = {},
-): void {
+): string {
   const end = Date.now();
   const start = end - (shape.ms ?? 5);
   const root = tracer.startSpan(name, { startTime: start });
@@ -57,6 +57,7 @@ function send(
   }
   child.end(end);
   root.end(end);
+  return root.spanContext().traceId;
 }
 
 describe.skipIf(!runtime)(
@@ -64,36 +65,32 @@ describe.skipIf(!runtime)(
   { timeout: 60_000 },
   () => {
     meta({
-      epic: "nodejs-basics",
-      feature: "observability",
+      feature: "telemetry",
       owner: "@team-platform",
-      tags: ["tracing", "tail-sampling", "integration"],
+      tags: ["integration"],
     });
 
-    let jaeger: Jaeger;
+    let traces: VictoriaTraces;
     let dropping: Collector; // baseline 0 %: only what a policy keeps
     let keeping: Collector; // baseline 100 %
 
     beforeAll(async () => {
-      jaeger = await startJaeger();
+      traces = await startVictoriaTraces();
       [dropping, keeping] = await Promise.all([
-        startCollector(jaeger, { baselinePercent: 0 }),
-        startCollector(jaeger, { baselinePercent: 100 }),
+        startCollector(traces, { baselinePercent: 0 }),
+        startCollector(traces, { baselinePercent: 100 }),
       ]);
     }, 240_000);
 
     afterAll(async () => {
-      await Promise.allSettled([dropping?.stop(), keeping?.stop(), jaeger?.stop()]);
+      await Promise.allSettled([dropping?.stop(), keeping?.stop(), traces?.stop()]);
     });
 
-    /** Root operation name → number of spans stored, once `sentinel` has arrived. */
+    /** Trace id → number of spans stored, once `sentinel` has arrived. */
     async function stored(serviceName: string, sentinel: string): Promise<Map<string, number>> {
       const read = async (): Promise<Map<string, number>> => {
         const found = new Map<string, number>();
-        for (const t of await jaeger.traces(serviceName)) {
-          const root = t.spans.find((s) => !s.operationName.endsWith(" child"));
-          found.set(root?.operationName ?? "?", t.spans.length);
-        }
+        for (const t of await traces.traces(serviceName)) found.set(t.traceID, t.spans.length);
         return found;
       };
       await expect.poll(async () => (await read()).has(sentinel), { timeout: 30_000 }).toBe(true);
@@ -104,29 +101,26 @@ describe.skipIf(!runtime)(
       await testCase("NB-1273", "Tail sampling: the tested image is the shipped one");
       const compose = await readFile(OBSERVABILITY_COMPOSE_PATH, "utf8");
       expect(compose).toContain(`image: \${DOCKER_HUB:-docker.io}/${COLLECTOR_IMAGE}`);
-      expect(compose).toContain(`image: \${DOCKER_HUB:-docker.io}/${JAEGER_IMAGE}`);
+      expect(compose).toContain(`image: \${DOCKER_HUB:-docker.io}/${VICTORIA_TRACES_IMAGE}`);
     });
 
     it("keeps every trace with an error, every slow one and every debug subject's — whole — and drops the rest", async () => {
       await testCase("NB-1274", "Tail sampling: errors, slow traces and debug.subject are kept");
       const { name, provider, tracer } = service(dropping);
       for (let i = 0; i < 40; i += 1) send(tracer, `plain ${i}`);
-      for (let i = 0; i < 5; i += 1) send(tracer, `error ${i}`, { error: true });
-      for (let i = 0; i < 5; i += 1) send(tracer, `slow ${i}`, { ms: 800 });
+      const errors = Array.from({ length: 5 }, (_, i) =>
+        send(tracer, `error ${i}`, { error: true }),
+      );
+      const slow = Array.from({ length: 5 }, (_, i) => send(tracer, `slow ${i}`, { ms: 800 }));
       // The attribute's presence is the signal: any value, any type.
-      for (const [i, subject] of ["tenant-42", "tenant-42", "", 42].entries()) {
-        send(tracer, `debug ${i}`, { subject });
-      }
-      send(tracer, "sentinel", { error: true });
+      const debug = ["tenant-42", "tenant-42", "", 42].map((subject, i) =>
+        send(tracer, `debug ${i}`, { subject }),
+      );
+      const sentinel = send(tracer, "sentinel", { error: true });
       await provider.forceFlush();
 
-      const kept = await stored(name, "sentinel");
-      const expected = [
-        ...Array.from({ length: 5 }, (_, i) => `error ${i}`),
-        ...Array.from({ length: 5 }, (_, i) => `slow ${i}`),
-        ...Array.from({ length: 4 }, (_, i) => `debug ${i}`),
-        "sentinel",
-      ].toSorted();
+      const kept = await stored(name, sentinel);
+      const expected = [...errors, ...slow, ...debug, sentinel].toSorted();
       expect([...kept.keys()].toSorted()).toEqual(expected);
       // Whole traces: the root came along with the child that carried the reason.
       expect([...kept.values()].every((spans) => spans === 2)).toBe(true);
@@ -137,10 +131,10 @@ describe.skipIf(!runtime)(
       await testCase("NB-1275", "Tail sampling: the baseline share is configurable");
       const { name, provider, tracer } = service(keeping);
       for (let i = 0; i < 20; i += 1) send(tracer, `plain ${i}`);
-      send(tracer, "sentinel", { error: true });
+      const sentinel = send(tracer, "sentinel", { error: true });
       await provider.forceFlush();
 
-      const kept = await stored(name, "sentinel");
+      const kept = await stored(name, sentinel);
       expect(kept.size).toBe(21);
       await provider.shutdown();
     });
@@ -158,11 +152,11 @@ describe.skipIf(!runtime)(
         sampler: traceSampler("1"),
         spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter({ url: dropping.otlpGrpc }))],
       });
-      send(sampled.getTracer("tail-sampling-test"), "sentinel", { error: true });
+      const sentinel = send(sampled.getTracer("tail-sampling-test"), "sentinel", { error: true });
       await sampled.forceFlush();
 
-      const kept = await stored(name, "sentinel");
-      expect([...kept.keys()]).toEqual(["sentinel"]);
+      const kept = await stored(name, sentinel);
+      expect([...kept.keys()]).toEqual([sentinel]);
       await Promise.all([unsampled.provider.shutdown(), sampled.shutdown()]);
     });
   },

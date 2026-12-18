@@ -28,7 +28,7 @@ function nodeHost(): {
 }
 
 describe("HttpExceptionFilter", () => {
-  meta({ epic: "nodejs-basics", feature: "errors", owner: "@team-platform", tags: ["unit"] });
+  meta({ feature: "api", owner: "@team-platform", tags: ["unit"] });
 
   it("answers a bare Node response with problem+json, detail from any body shape", async () => {
     await testCase("NB-1009", "string, string[] and { message } bodies all become `detail`");

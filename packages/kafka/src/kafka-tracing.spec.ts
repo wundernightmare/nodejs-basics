@@ -32,10 +32,9 @@ function received(headers: KafkaJS.IHeaders | undefined): KafkaJS.KafkaMessage {
 
 describe("kafka tracing", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "tracing",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["kafka", "tracing", "unit"],
+    tags: ["unit"],
   });
 
   beforeEach(() => {

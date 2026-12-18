@@ -36,10 +36,9 @@ function ready(runner: KafkaConsumerRunner): boolean {
 
 describe.skipIf(infra.skip)("kafka consumer (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "kafka",
+    feature: "messaging",
     owner: "@team-platform",
-    tags: ["kafka", "integration"],
+    tags: ["integration"],
   });
 
   const topic = unique("it-topic");

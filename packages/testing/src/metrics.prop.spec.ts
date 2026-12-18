@@ -77,12 +77,11 @@ function expose(f: Family): string {
 const labelsOf = (f: Family, values: string[]): Record<string, string> =>
   Object.fromEntries(f.names.map((n, i) => [n, values[i]!]));
 
-describe("metricValue (property)", () => {
+describe("metricValue", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "test harness",
+    feature: "testing",
     owner: "@team-platform",
-    tags: ["testing", "unit", "property"],
+    tags: ["unit", "property"],
   });
 
   it("reads back every sample a Prometheus exporter emits, by its full label set", async () => {

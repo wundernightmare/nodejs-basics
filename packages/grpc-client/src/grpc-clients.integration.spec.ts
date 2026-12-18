@@ -21,18 +21,19 @@ import {
   exportRequest,
   FIND_TRACES_METHOD,
   findTracesRequest,
-  type GrpcServer,
-  type HttpGateway,
+  GrpcServer,
+  HttpGateway,
   integration,
   meta,
-  type MetricsCapture,
+  MetricsCapture,
   metricValue,
-  type Pki,
-  type Proxy,
+  Pki,
   proxiedPort,
+  Proxy,
   startGrpcServer,
   startHttpGateway,
   testCase,
+  testTags,
   unique,
 } from "@base/testing";
 
@@ -146,10 +147,9 @@ describe.skipIf(infra.skip)(
   { timeout: 60_000 },
   () => {
     meta({
-      epic: "nodejs-basics",
-      feature: "grpc-client",
+      feature: "resilience",
       owner: "@team-platform",
-      tags: ["grpc", "integration"],
+      tags: ["integration"],
     });
 
     let pki: Pki;
@@ -522,7 +522,7 @@ describe.skipIf(infra.skip)(
     // gRPC keeps one long-lived connection and reconnects on its own schedule,
     // so what a fault costs depends on when it hits and on waitForReady.
 
-    describe("chaos", () => {
+    describe("network failures", () => {
       let plain: Proxy;
       let tls: Proxy;
       let query: Proxy;
@@ -591,6 +591,7 @@ describe.skipIf(infra.skip)(
         "the TLS handshake fails under a live TCP connection — $name",
         async ({ inject, code, within }) => {
           await testCase("NB-1290", "gRPC chaos: faults during the TLS handshake");
+          await testTags("chaos");
           const { grpc, client } = dial({
             address: tls.address,
             timeoutMs: 700,
@@ -617,6 +618,7 @@ describe.skipIf(infra.skip)(
 
       it("an outage opens the breaker, an open breaker answers without the network, a probe closes it", async () => {
         await testCase("NB-1291", "gRPC chaos: outage → open → probe → closed");
+        await testTags("chaos");
         const { grpc, client } = dial({
           address: plain.address,
           insecure: true,
@@ -650,6 +652,7 @@ describe.skipIf(infra.skip)(
 
       it("a short outage: retries alone are spent before the channel reconnects", async () => {
         await testCase("NB-1292", "gRPC chaos: retries do not bridge a reconnect");
+        await testTags("chaos");
         const { client } = dial({
           address: plain.address,
           insecure: true,
@@ -670,6 +673,7 @@ describe.skipIf(infra.skip)(
 
       it("a short outage: with waitForReady the call waits for the connection and succeeds", async () => {
         await testCase("NB-1293", "gRPC chaos: waitForReady bridges a reconnect");
+        await testTags("chaos");
         const { client } = dial({
           address: plain.address,
           insecure: true,
@@ -698,6 +702,7 @@ describe.skipIf(infra.skip)(
 
       it("latency against the deadline: slow under it, DEADLINE_EXCEEDED over it, the caller's shorter deadline wins", async () => {
         await testCase("NB-1294", "gRPC chaos: latency against the target's timeout");
+        await testTags("chaos");
         const patient = dial({
           address: plain.address,
           insecure: true,
@@ -732,6 +737,7 @@ describe.skipIf(infra.skip)(
 
       it("a server stream cut half-way is an error, counted by the breaker and never replayed", async () => {
         await testCase("NB-1295", "gRPC chaos: a truncated stream is never a short success");
+        await testTags("chaos");
         const service = await seed(150, 60); // a couple of megabytes over 150 messages
         // One success (the warm-up) and one failure are exactly half. This breaker
         // opens when MORE than failureRatio failed; golang-basics' opens when the
@@ -761,6 +767,7 @@ describe.skipIf(infra.skip)(
 
       it("a stream that arrives too slowly ends at the target's timeout, in the middle of the data", async () => {
         await testCase("NB-1296", "gRPC chaos: a throttled stream runs into the deadline");
+        await testTags("chaos");
         const service = await seed(150, 60);
         const { client } = dial({ address: query.address, insecure: true, timeoutMs: 700 });
         await query.toxic("bandwidth", { rate: 256 }, "downstream"); // KB/s: the stream needs ten seconds
@@ -776,6 +783,7 @@ describe.skipIf(infra.skip)(
 
       it("an idle connection is killed: with waitForReady the next call never sees it", async () => {
         await testCase("NB-1297", "gRPC chaos: a connection killed while idle");
+        await testTags("chaos");
         const { client } = dial({
           address: plain.address,
           insecure: true,
@@ -801,6 +809,7 @@ describe.skipIf(infra.skip)(
 
       it("a connection that went silent holds a call until its deadline; keepalive fails it in ping time", async () => {
         await testCase("NB-1298", "gRPC chaos: keepalive detects a silent connection");
+        await testTags("chaos");
 
         // Nothing tells gRPC the peer is gone.
         const held = await onASilentConnection({ timeoutMs: 3000 });
@@ -821,6 +830,7 @@ describe.skipIf(infra.skip)(
         "two addresses, one of them dead: %s sends every call to the live one",
         async (loadBalancing) => {
           await testCase("NB-1299", "gRPC chaos: load balancing with a dead address");
+          await testTags("chaos");
           const { client } = dial({
             address: `ipv4:${plain.address},${at(server.ports.plain)}`,
             insecure: true,
@@ -844,6 +854,7 @@ describe.skipIf(infra.skip)(
 
       it("every address dead: the answer is immediate, and it is the network's, not the breaker's", async () => {
         await testCase("NB-1300", "gRPC chaos: nowhere to go");
+        await testTags("chaos");
         const { client } = dial({ address: plain.address, insecure: true, ...noRetries });
         await plain.down();
 
@@ -898,6 +909,7 @@ describe.skipIf(infra.skip)(
 
         it("no retries: the caller gets an error for a write that happened", async () => {
           await testCase("NB-1301", "gRPC chaos: a lost acknowledgement without retries");
+          await testTags("chaos");
           const got = await lose(noRetries);
           expect(got.answer.code).toBe(status.UNAVAILABLE);
           expect(got.arrivals).toBe(BATCH);
@@ -906,6 +918,7 @@ describe.skipIf(infra.skip)(
 
         it("default retries: the caller gets OK, and the server received the write twice", async () => {
           await testCase("NB-1302", "gRPC chaos: a retry is a second delivery");
+          await testTags("chaos");
           const got = await lose({
             retry: { maxAttempts: 5, baseDelayMs: 300, maxDelayMs: 2000 },
           });
@@ -917,8 +930,9 @@ describe.skipIf(infra.skip)(
 
         it("retry.methods naming other methods only: this one is not retried", async () => {
           await testCase("NB-1303", "gRPC chaos: retry.methods limits what is replayed");
+          await testTags("chaos");
           const got = await lose({
-            retry: { maxAttempts: 5, methods: ["jaeger.api_v3.QueryService"] },
+            retry: { maxAttempts: 5, methods: ["integration.test.TraceQuery"] },
           });
           expect(got.answer.code).toBe(status.UNAVAILABLE);
           expect(got.retried).toBe(0);

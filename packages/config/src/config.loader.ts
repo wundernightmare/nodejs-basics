@@ -209,7 +209,7 @@ function load(options: LoadOptions): Record<string, unknown> {
     parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
-  const problems = unknownKeys(file);
+  const problems = [...retiredEnvironmentKeys(), ...unknownKeys(file)];
 
   // Structured (nested) YAML paths from the registry.
   for (const entry of ENV_REGISTRY) {
@@ -325,6 +325,17 @@ function relativeBounds(): string[] {
 
 const REGISTERED = new Set(ENV_REGISTRY.map((e) => e.key));
 const YAML_PATHS = new Set(ENV_REGISTRY.flatMap((e) => (e.yaml === undefined ? [] : [e.yaml])));
+
+const RETIRED_ENV_KEYS: Readonly<Record<string, string>> = {
+  OTEL_TRACES_TRUST_REMOTE_PARENT:
+    "set OTEL_TRACES_REDRAW_REMOTE_PARENT to the opposite value; the old key was retired because its meaning was easy to invert",
+};
+
+function retiredEnvironmentKeys(): string[] {
+  return Object.entries(RETIRED_ENV_KEYS).flatMap(([key, replacement]) =>
+    process.env[key] === undefined ? [] : [`${key} is retired: ${replacement}`],
+  );
+}
 
 /**
  * YAML keys nothing reads. Without this check a typo (`databse.url`) leaves

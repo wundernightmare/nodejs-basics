@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { meta, testCase } from "@base/testing";
+
 import { formatDuration, LogLevel, parseDuration, parseLogLevelStrict } from "./log-level.js";
 
 describe("parseLogLevelStrict", () => {
-  it("accepts every pino level, case-insensitively, and the warning alias", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("accepts every pino level, case-insensitively, and the warning alias", async () => {
+    await testCase("NB-2066", "parseLogLevelStrict");
     expect(parseLogLevelStrict("debug")).toBe("debug");
     expect(parseLogLevelStrict(" INFO ")).toBe("info");
     expect(parseLogLevelStrict("warning")).toBe("warn");
@@ -15,7 +19,8 @@ describe("parseLogLevelStrict", () => {
     expect(() => parseLogLevelStrict("verbose")).toThrow('unknown log level "verbose" (want ');
   });
 
-  it("rejects typos instead of falling back", () => {
+  it("rejects typos instead of falling back", async () => {
+    await testCase("NB-2067", "parseLogLevelStrict");
     expect(() => parseLogLevelStrict("debgu")).toThrow(/unknown log level "debgu"/u);
     expect(() => parseLogLevelStrict("")).toThrow(/unknown log level/u);
     expect(() => parseLogLevelStrict(undefined)).toThrow(/unknown log level/u);
@@ -23,7 +28,9 @@ describe("parseLogLevelStrict", () => {
 });
 
 describe("parseDuration / formatDuration", () => {
-  it("parses Go-style durations into milliseconds", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
+  it("parses Go-style durations into milliseconds", async () => {
+    await testCase("NB-2068", "parseDuration / formatDuration");
     expect(parseDuration("30m")).toBe(1_800_000);
     expect(parseDuration("2h")).toBe(7_200_000);
     expect(parseDuration("45s")).toBe(45_000);
@@ -33,13 +40,15 @@ describe("parseDuration / formatDuration", () => {
     expect(parseDuration("90")).toBe(90_000); // bare number = seconds
   });
 
-  it("rejects garbage and non-positive values", () => {
+  it("rejects garbage and non-positive values", async () => {
+    await testCase("NB-2069", "parseDuration / formatDuration");
     for (const bad of ["", "abc", "10x", "5m3", "-5s", "0s", "0", "1h 30m"]) {
       expect(() => parseDuration(bad), bad).toThrow();
     }
   });
 
-  it("formats round-trippably", () => {
+  it("formats round-trippably", async () => {
+    await testCase("NB-2070", "parseDuration / formatDuration");
     expect(formatDuration(24 * 3_600_000)).toBe("24h");
     expect(formatDuration(5_400_000)).toBe("1h30m");
     expect(formatDuration(45_000)).toBe("45s");
@@ -49,6 +58,7 @@ describe("parseDuration / formatDuration", () => {
 });
 
 describe("LogLevel", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
@@ -57,14 +67,16 @@ describe("LogLevel", () => {
     vi.useRealTimers();
   });
 
-  it("starts at the base level with no expiry", () => {
+  it("starts at the base level with no expiry", async () => {
+    await testCase("NB-2071", "LogLevel");
     const l = new LogLevel("info");
     expect(l.snapshot()).toEqual({ level: "info", base: "info", expires_at: null, max_ttl: "24h" });
     expect(l.enabled(30)).toBe(true);
     expect(l.enabled(20)).toBe(false);
   });
 
-  it("reverts to the base level when the TTL expires", () => {
+  it("reverts to the base level when the TTL expires", async () => {
+    await testCase("NB-2072", "LogLevel");
     const changes: string[] = [];
     const l = new LogLevel("info", {
       onChange: (level, prev, reason) => changes.push(`${prev}->${level}:${reason}`),
@@ -82,7 +94,8 @@ describe("LogLevel", () => {
     expect(changes).toEqual(["info->debug:set", "debug->info:expired"]);
   });
 
-  it("a stale timer never reverts a newer change (generation counter)", () => {
+  it("a stale timer never reverts a newer change (generation counter)", async () => {
+    await testCase("NB-2073", "LogLevel");
     const l = new LogLevel("info");
     l.set("debug", 10_000);
     vi.advanceTimersByTime(5_000);
@@ -93,7 +106,8 @@ describe("LogLevel", () => {
     expect(l.level).toBe("info");
   });
 
-  it("caps the TTL at maxTtl and defaults to it", () => {
+  it("caps the TTL at maxTtl and defaults to it", async () => {
+    await testCase("NB-2074", "LogLevel");
     const l = new LogLevel("info", { maxTtlMs: 60_000 });
     l.set("debug", 3_600_000);
     expect(l.expiresAt?.toISOString()).toBe("2026-01-01T00:01:00.000Z");
@@ -104,7 +118,8 @@ describe("LogLevel", () => {
     expect(l.level).toBe("info");
   });
 
-  it("ttl <= 0 keeps the level until reset()", () => {
+  it("ttl <= 0 keeps the level until reset()", async () => {
+    await testCase("NB-2075", "LogLevel");
     const l = new LogLevel("info");
     l.set("warn", 0);
     expect(l.expiresAt).toBeNull();
@@ -114,7 +129,8 @@ describe("LogLevel", () => {
     expect(l.level).toBe("info");
   });
 
-  it("reset() cancels a pending TTL", () => {
+  it("reset() cancels a pending TTL", async () => {
+    await testCase("NB-2076", "LogLevel");
     const l = new LogLevel("info");
     l.set("debug", 10_000);
     l.reset();
@@ -122,7 +138,8 @@ describe("LogLevel", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("silent disables everything", () => {
+  it("silent disables everything", async () => {
+    await testCase("NB-2077", "LogLevel");
     const l = new LogLevel("info");
     l.set("silent", 0);
     expect(l.enabled(60)).toBe(false);

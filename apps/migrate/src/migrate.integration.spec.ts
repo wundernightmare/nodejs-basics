@@ -14,10 +14,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("migrate (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "database",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["database", "migrations", "integration"],
+    tags: ["integration"],
   });
 
   const table = unique("mig");

@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import type { Redis as Valkey } from "iovalkey";
 import { describe, expect, it, vi } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { ValkeyRemote } from "./tier-cache.valkey.js";
 
@@ -29,6 +29,7 @@ function remote() {
 const settled = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 describe("ValkeyRemote subscription", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("subscribes on every ready and reports each acknowledgement", async () => {
     await testCase("NB-1271", "Tier cache L2: resubscribes by hand on every ready");
     const { connection, duplicate, valkey } = remote();

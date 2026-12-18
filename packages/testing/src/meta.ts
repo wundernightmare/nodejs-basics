@@ -1,16 +1,23 @@
 import * as allure from "allure-js-commons";
 import { beforeEach } from "vitest";
 
-/** Replace sample TestOps metadata; every test needs a unique case id. */
+export type Feature =
+  | "api"
+  | "data"
+  | "messaging"
+  | "resilience"
+  | "telemetry"
+  | "runtime"
+  | "security"
+  | "testing";
+
+export type Tag = "unit" | "integration" | "e2e" | "contract" | "property" | "smoke" | "chaos";
+
+/** Suite metadata defined in TESTING.md. */
 export interface Meta {
-  /** Top-level grouping, usually the product or service line ("nodejs-basics"). */
-  epic?: string;
-  /** The capability under test ("tasks API", "valkey cache"). */
-  feature?: string;
-  /** Team or person handle as your TestOps knows it ("@team-platform"). */
+  feature: Feature;
   owner?: string;
-  /** Free-form tags — by convention the package and the layer. */
-  tags?: string[];
+  tags: Tag[];
 }
 
 /**
@@ -18,35 +25,38 @@ export interface Meta {
  * runtime API labels the *current* test, so this registers a `beforeEach`;
  * call it once at the top of the `describe` body.
  *
- *   describe("valkey cache", () => {
- *     meta({ epic: "nodejs-basics", feature: "cache", owner: "@team-platform", tags: ["cache", "integration"] });
+ *   describe("cache reads", () => {
+ *     meta({ feature: "data", owner: "@team-platform", tags: ["integration"] });
  *     …
  *   });
  */
 export function meta(m: Meta): void {
   beforeEach(async () => {
-    const labels: PromiseLike<void>[] = [];
-    if (m.epic) labels.push(allure.epic(m.epic));
-    if (m.feature) labels.push(allure.feature(m.feature));
+    const labels: PromiseLike<void>[] = [allure.feature(m.feature), allure.tags(...m.tags)];
     if (m.owner) labels.push(allure.owner(m.owner));
-    if (m.tags !== undefined && m.tags.length > 0) labels.push(allure.tags(...m.tags));
     await Promise.all(labels);
   });
 }
 
 /**
- * Bind the current test to its TestOps case: the id (as the Allure id, which
- * is what test plans and history key on), the story it belongs to, and a TMS
- * link — the reporter's `links.tms.urlTemplate` turns the bare id into a URL.
- * One id per test. Call it first thing inside the test body.
+ * Bind the current test to its TestOps case and TMS link. One id per test.
+ * Related tests may share a Story to group them under the suite's Feature.
+ * Call it first inside the test body; the title remains the behavior assertion.
  *
  *   it("creates a task", async () => {
- *     await testCase("NB-101", "create, read, list, archive a task");
+ *     await testCase("NB-101", "task lifecycle");
  *     …
  *   });
  */
-export async function testCase(id: string, story: string): Promise<void> {
-  await Promise.all([allure.allureId(id), allure.story(story), allure.tms(id, id)]);
+export async function testCase(id: string, story?: string): Promise<void> {
+  const labels: PromiseLike<void>[] = [allure.allureId(id), allure.tms(id, id)];
+  if (story !== undefined) labels.push(allure.story(story));
+  await Promise.all(labels);
+}
+
+/** Add characteristic tags to the current test, such as fault injection with `chaos`. */
+export async function testTags(...tags: Tag[]): Promise<void> {
+  await allure.tags(...tags);
 }
 
 /** Mark the current test's severity (Allure's scale: blocker … trivial). */

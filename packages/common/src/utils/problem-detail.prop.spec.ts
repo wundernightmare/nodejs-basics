@@ -20,12 +20,11 @@ const extensions = fc.dictionary(
 );
 const anyStatus = fc.oneof(fc.integer({ min: 100, max: 599 }), fc.integer());
 
-describe("problemDetail (property)", () => {
+describe("problemDetail", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "problem details",
+    feature: "api",
     owner: "@team-platform",
-    tags: ["common", "unit", "property"],
+    tags: ["unit", "property"],
   });
 
   it("type, title and status are always the standard members, whatever the status or the extensions", async () => {

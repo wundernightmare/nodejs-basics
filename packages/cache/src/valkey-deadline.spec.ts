@@ -37,10 +37,9 @@ const send = (client: Valkey, c: Cmd): unknown =>
 
 describe("valkey deadline", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "deadlines",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["cache", "deadline", "unit"],
+    tags: ["unit"],
   });
 
   it("rejects without sending once the budget is spent", async () => {

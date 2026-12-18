@@ -76,9 +76,15 @@ kafka-sasl-ssl-up:
 kafka-sasl-ssl-down:
     docker compose -f examples/kafka-sasl-ssl/compose.yml down -v
 
-# Start observability stack
+# Start observability stack (journald override for rootless Podman)
 obs:
-    docker compose -f {{OBS}} up -d
+    #!/usr/bin/env bash
+    set -euo pipefail
+    files=(-f {{OBS}})
+    if [[ "$(docker info --format '{{{{.LoggingDriver}}' 2>/dev/null)" != "json-file" ]]; then
+      files+=(-f docker/observability.journald.yml)
+    fi
+    docker compose "${files[@]}" up -d
 
 # Start everything
 up: deps obs

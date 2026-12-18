@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { AppLogger, debugSubjects, logLevel, pinoLogger } from "@base/logger";
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { AdminServerService } from "./admin-server.service.js";
 import type { CrashReportService } from "./crash-report.service.js";
@@ -58,6 +58,7 @@ async function start(opts: { token?: string; withConfig?: boolean } = {}): Promi
 }
 
 describe("AdminServerService (auth=off)", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   let base: string;
   let admin: AdminServerService;
   let readiness: ReadinessService;
@@ -73,6 +74,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("serves the probes and /metrics", async () => {
+    await testCase("NB-2114", "AdminServerService (auth=off)");
     expect(await (await fetch(`${base}/livez`)).json()).toEqual({ status: "ok" });
     expect(await (await fetch(`${base}/healthz`)).json()).toEqual({ status: "ok" });
     const ready = await fetch(`${base}/readyz`);
@@ -82,6 +84,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("/readyz turns 503 not_ready once the gate closes (shutdown)", async () => {
+    await testCase("NB-2115", "AdminServerService (auth=off)");
     readiness.setReady(false);
     const res = await fetch(`${base}/readyz`);
     expect(res.status).toBe(503);
@@ -90,6 +93,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("GET /version (and /admin/info) describe the build and the process", async () => {
+    await testCase("NB-2116", "AdminServerService (auth=off)");
     const body = await (await fetch(`${base}/version`)).json();
     expect(body).toMatchObject({
       service: expect.any(String),
@@ -107,6 +111,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("GET /admin/config serves the snapshot with secrets redacted", async () => {
+    await testCase("NB-2117", "AdminServerService (auth=off)");
     const res = await fetch(`${base}/admin/config`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -121,6 +126,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("unknown routes are 404 problem+json carrying the echoed request id", async () => {
+    await testCase("NB-2118", "AdminServerService (auth=off)");
     const res = await fetch(`${base}/nope`, { headers: { "x-request-id": "my-req-1" } });
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toBe("application/problem+json");
@@ -136,6 +142,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("wrong methods are 405 problem+json with Allow; invalid client ids are replaced", async () => {
+    await testCase("NB-2119", "AdminServerService (auth=off)");
     const res = await fetch(`${base}/version`, {
       method: "POST",
       headers: { "x-request-id": "bad id" },
@@ -208,6 +215,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("PUT/GET/DELETE /admin/log-level end to end, with TTL and strict parsing", async () => {
+    await testCase("NB-2120", "AdminServerService (auth=off)");
     const before = await json(await fetch(`${base}/admin/log-level`));
     expect(before).toEqual({
       level: logLevel.base,
@@ -266,6 +274,7 @@ describe("AdminServerService (auth=off)", () => {
   });
 
   it("a runtime change reverts to the base level when its TTL expires", async () => {
+    await testCase("NB-2121", "AdminServerService (auth=off)");
     await fetch(`${base}/admin/log-level?level=trace&ttl=200ms`, { method: "PUT" });
     expect(logLevel.level).toBe("trace");
     await new Promise((r) => setTimeout(r, 350));
@@ -277,6 +286,7 @@ describe("AdminServerService (auth=off)", () => {
 });
 
 describe("AdminServerService (auth=bearer)", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   let base: string;
   let admin: AdminServerService;
 
@@ -321,11 +331,13 @@ describe("AdminServerService (auth=bearer)", () => {
   });
 
   it("has no /admin/config route without a snapshot function", async () => {
+    await testCase("NB-2122", "AdminServerService (auth=bearer)");
     expect((await fetch(`${base}/admin/config`)).status).toBe(404);
   });
 });
 
 describe("AdminServerService (diagnostics routes)", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   let base: string;
   let admin: AdminServerService;
   // What the next capture / report does: a location, null (busy), or a throw.
@@ -352,6 +364,7 @@ describe("AdminServerService (diagnostics routes)", () => {
   });
 
   it("POST /debug/heapdump: 200 with the location, 409 while busy, 500 problem on failure", async () => {
+    await testCase("NB-2123", "AdminServerService (diagnostics routes)");
     capture = () => Promise.resolve("/tmp/x.heapsnapshot");
     const ok = await fetch(`${base}/debug/heapdump`, { method: "POST" });
     expect([ok.status, await json(ok)]).toEqual([
@@ -368,6 +381,7 @@ describe("AdminServerService (diagnostics routes)", () => {
   });
 
   it("POST /debug/report: 200 with the result, 500 problem on failure", async () => {
+    await testCase("NB-2124", "AdminServerService (diagnostics routes)");
     report = () => Promise.resolve({ location: "/tmp/r.json" });
     const ok = await fetch(`${base}/debug/report`, { method: "POST" });
     expect([ok.status, await json(ok)]).toEqual([
@@ -417,6 +431,7 @@ describe("AdminServerService (diagnostics routes)", () => {
   });
 
   it("takes the log level from a form body or a bare one", async () => {
+    await testCase("NB-2125", "AdminServerService (diagnostics routes)");
     const form = await fetch(`${base}/admin/log-level`, {
       method: "PUT",
       headers: { "content-type": "application/x-www-form-urlencoded" },

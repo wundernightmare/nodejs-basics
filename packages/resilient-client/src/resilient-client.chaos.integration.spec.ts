@@ -21,10 +21,9 @@ async function timed<T>(run: () => Promise<T>): Promise<{ ms: number; outcome: T
 
 describe.skipIf(infra.skip)("ResilientClient under network faults (chaos)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "resilient-client",
+    feature: "resilience",
     owner: "@team-platform",
-    tags: ["http-client", "chaos", "integration"],
+    tags: ["integration", "chaos"],
   });
 
   let server: Server;

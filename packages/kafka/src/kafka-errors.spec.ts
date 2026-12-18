@@ -8,7 +8,7 @@ const lib = (code: number, extra: object = {}): Error =>
   Object.assign(new Error(`code ${code}`), { code, ...extra });
 
 describe("kafka send error registry", () => {
-  meta({ epic: "nodejs-basics", feature: "kafka", owner: "@team-platform", tags: ["kafka"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
 
   it.each([
     [-184, "queue_full", true],

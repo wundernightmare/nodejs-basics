@@ -5,7 +5,7 @@ import type { Pool } from "pg";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { containerRuntimeAvailable, createPki, testCase } from "@base/testing";
+import { containerRuntimeAvailable, createPki, meta, testCase } from "@base/testing";
 
 import { pgPoolProvider } from "./pg-pool.provider.js";
 
@@ -25,6 +25,7 @@ async function freePort(): Promise<number> {
 }
 
 describe.skipIf(!runtime)("Postgres TLS (integration)", { timeout: 120_000 }, () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["integration"] });
   let container: StartedTestContainer;
   let url: string;
   let caPem: string;

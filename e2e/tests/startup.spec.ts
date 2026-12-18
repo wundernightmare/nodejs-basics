@@ -3,10 +3,10 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { E2E, meta, testCase } from "../fixtures/meta.js";
+import { E2E, meta, testCase, type Meta } from "../fixtures/meta.js";
 import { API_ENTRY, deps, MIGRATE, SPAWN } from "../fixtures/services.js";
 
-const FEATURE = { ...E2E, feature: "startup" };
+const FEATURE: Meta = { ...E2E, feature: "runtime" };
 
 /** The built migrate bundle against the harness's database. */
 const runMigrate = (env: Record<string, string>, ...args: string[]) =>

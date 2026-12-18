@@ -16,10 +16,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("pg tracing (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "tracing",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["database", "tracing", "integration"],
+    tags: ["integration"],
   });
 
   const spans = captureSpans();

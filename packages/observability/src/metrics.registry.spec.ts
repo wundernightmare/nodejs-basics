@@ -71,10 +71,9 @@ function createdInstruments(sources: Map<string, string>): Created[] {
 
 describe("metrics registry", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["metrics", "unit"],
+    tags: ["unit"],
   });
 
   const sources = runtimeSources();

@@ -5,10 +5,10 @@ import { expect, test } from "@playwright/test";
 
 import { createTasksClient } from "@base/contracts";
 
-import { E2E, meta, testCase } from "../fixtures/meta.js";
+import { E2E, meta, testCase, type Meta } from "../fixtures/meta.js";
 import { API_ADMIN_URL, API_URL, WORKER_ADMIN_URL } from "../helpers/env.js";
 
-const FEATURE = { ...E2E, feature: "health & observability" };
+const FEATURE: Meta = { ...E2E, feature: "telemetry" };
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
 /** Every PromQL expression of the alert rules (inline `expr: …` and `expr: |` blocks). */

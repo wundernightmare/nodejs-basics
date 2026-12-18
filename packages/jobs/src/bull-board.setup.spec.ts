@@ -2,7 +2,7 @@ import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fa
 import { describe, expect, it } from "vitest";
 
 import { Secret } from "@base/common";
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { boardAccess, setupBullBoard } from "./bull-board.setup.js";
 
@@ -10,6 +10,7 @@ const basic = (user: string, password: string): string =>
   `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
 
 describe("boardAccess", () => {
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   const token = Secret.of("board-token");
 
   it("admits the token as a bearer or as the Basic password", async () => {
@@ -20,7 +21,7 @@ describe("boardAccess", () => {
   });
 
   it("rejects everything else", async () => {
-    await testCase("NB-1202", "Bull Board: the admin token guards every request");
+    await testCase("NB-2063", "Bull Board: the admin token guards every request");
     for (const header of [
       undefined,
       "",
@@ -68,8 +69,9 @@ async function board(token?: string): Promise<Server> {
 }
 
 describe("setupBullBoard", () => {
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   it("answers 401 with a Basic challenge until the token is presented", async () => {
-    await testCase("NB-1202", "Bull Board: the admin token guards every request");
+    await testCase("NB-2064", "Bull Board: the admin token guards every request");
     const fastify = await board("board-token");
     try {
       const refused = await fastify.inject({ method: "GET", url: "/admin/queues/api/queues" });
@@ -92,7 +94,7 @@ describe("setupBullBoard", () => {
   });
 
   it("is open without a token", async () => {
-    await testCase("NB-1203", "Bull Board: no token means no guard (local default)");
+    await testCase("NB-2065", "Bull Board: no token means no guard (local default)");
     const fastify = await board();
     try {
       const open = await fastify.inject({ method: "GET", url: "/admin/queues/api/queues" });

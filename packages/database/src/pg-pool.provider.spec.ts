@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { initSession, PgGuardRailOffError } from "./pg-pool.provider.js";
 import type { PostgresBuilderResult } from "./postgres-config.builder.js";
@@ -30,6 +30,7 @@ const built = (timeouts: Record<string, number>): PostgresBuilderResult =>
 const BOTH = { statement_timeout: 30_000, lock_timeout: 5000 };
 
 describe("Postgres session init", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("passes a connection on which every configured timeout is in effect", async () => {
     await testCase("NB-1267", "Postgres: session timeouts are read back");
     const { client, queries } = connection({ p0: "30000", p1: "5000" });

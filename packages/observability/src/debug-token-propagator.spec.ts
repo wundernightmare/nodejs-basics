@@ -2,11 +2,12 @@ import { ROOT_CONTEXT } from "@opentelemetry/api";
 import { describe, expect, it } from "vitest";
 
 import { isTraceForced, Secret } from "@base/logger";
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { DebugTokenPropagator } from "./debug-token-propagator.js";
 
 describe("DebugTokenPropagator", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("marks the context of a request that carries the debug token, and no other", async () => {
     await testCase(
       "NB-1363",
@@ -25,7 +26,8 @@ describe("DebugTokenPropagator", () => {
     expect(forced({})).toBe(false);
   });
 
-  it("does nothing without a token configured, and sends nothing downstream", () => {
+  it("does nothing without a token configured, and sends nothing downstream", async () => {
+    await testCase("NB-2126", "DebugTokenPropagator");
     for (const unset of [undefined, "", Secret.unset]) {
       const propagator = new DebugTokenPropagator(unset);
       expect(isTraceForced(propagator.extract(ROOT_CONTEXT, { "x-debug-token": "" }))).toBe(false);

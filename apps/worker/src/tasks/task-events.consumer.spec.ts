@@ -44,7 +44,7 @@ const created = JSON.stringify({
 });
 
 describe("TaskEventsConsumer.handle", () => {
-  meta({ epic: "nodejs-basics", feature: "worker", owner: "@team-platform", tags: ["worker"] });
+  meta({ feature: "messaging", owner: "@team-platform", tags: ["unit"] });
   beforeEach(() => {
     vi.useFakeTimers();
   });

@@ -14,10 +14,9 @@ const infra = integration("postgres");
 
 describe.skipIf(infra.skip)("migrate behind PgBouncer (integration)", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "database",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["database", "migrations", "pgbouncer", "integration"],
+    tags: ["integration"],
   });
 
   const books = unique("mig");

@@ -3,11 +3,12 @@ import { EventEmitter } from "node:events";
 import type { Redis as Valkey } from "iovalkey";
 import { describe, expect, it } from "vitest";
 
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { registerValkeyMetrics } from "./valkey-metrics.js";
 
 describe("Valkey client metrics", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("follows the connection: ready, errors, reconnects, closed", async () => {
     await testCase("NB-1348", "Valkey client metrics follow the connection's events");
     const capture = captureMetrics();
@@ -42,7 +43,7 @@ describe("Valkey client metrics", () => {
   });
 
   it("leaves a client without events alone", async () => {
-    await testCase("NB-1348", "Valkey client metrics follow the connection's events");
+    await testCase("NB-2043", "Valkey client metrics follow the connection's events");
     const handle = registerValkeyMetrics({} as unknown as Valkey);
     expect(() => {
       handle.dispose();

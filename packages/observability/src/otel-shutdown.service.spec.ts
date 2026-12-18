@@ -26,10 +26,9 @@ function provider(flush: "ok" | "fail"): { calls: string[]; p: object } {
 
 describe("OtelShutdownService", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "observability",
+    feature: "telemetry",
     owner: "@team-platform",
-    tags: ["observability", "unit"],
+    tags: ["unit"],
   });
 
   it("shuts every provider down, even when its flush fails, and reports the failure", async () => {

@@ -84,10 +84,9 @@ function statementCount(sql: string): number {
 
 describe("migration safety gate", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "migrations",
+    feature: "data",
     owner: "@team-platform",
-    tags: ["migrate"],
+    tags: ["unit"],
   });
   const migrations = loadMigrations(MIGRATIONS);
 

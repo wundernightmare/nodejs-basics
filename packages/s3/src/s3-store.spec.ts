@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Secret } from "@base/common";
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import { MIN_PART_BYTES } from "./s3-config.js";
 import { S3Error, S3Store, S3TooLargeError, type S3Api } from "./s3-store.js";
@@ -59,6 +59,7 @@ const pages: Reply = (sent) =>
     : { Contents: [{ Key: "p/b", Size: 2 }], CommonPrefixes: [{ Prefix: "p/y/" }, {}] };
 
 describe("S3Store", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("needs a bucket and a usable config", async () => {
     await testCase("NB-1208", "s3 store: constructed without I/O, rejects what it cannot run with");
     expect(() => new S3Store({}, { api: fakeApi() })).toThrow("bucket is required");
@@ -138,7 +139,7 @@ describe("S3Store", () => {
   });
 
   it("does not confuse a missing bucket with a missing key", async () => {
-    await testCase("NB-1210", "s3 store: a missing bucket is an error, not an absent key");
+    await testCase("NB-2283", "s3 store: a missing bucket is an error, not an absent key");
     const api = fakeApi({
       GetObject: () => Promise.reject(awsError("NoSuchBucket", 404)),
       HeadObject: () => Promise.reject(awsError("NoSuchBucket", 404)),
@@ -311,7 +312,7 @@ describe("S3Store", () => {
   });
 
   it("creates an AWS bucket in its configured region", async () => {
-    await testCase("NB-1216", "s3 store: ensure creates an AWS bucket in S3_REGION");
+    await testCase("NB-2284", "s3 store: ensure creates an AWS bucket in S3_REGION");
     for (const [endpoint, region, location] of [
       ["", "eu-west-1", "eu-west-1"],
       ["", "us-east-1", undefined],
@@ -346,7 +347,7 @@ describe("S3Store", () => {
   });
 
   it("streams a large object in parts and completes it", async () => {
-    await testCase("NB-1217", "s3 upload: parts of a fixed size, one put when it fits");
+    await testCase("NB-2285", "s3 upload: parts of a fixed size, one put when it fits");
     const api = fakeApi({
       CreateMultipartUpload: () => ({ UploadId: "u1" }),
       UploadPart: (sent) => ({ ETag: `etag-${String(sent.input["PartNumber"])}` }),

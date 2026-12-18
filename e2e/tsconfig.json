@@ -20,6 +20,9 @@
       "@base/logger/log-events": [
         "../packages/logger/src/log-events.ts"
       ],
+      "@base/testing": [
+        "../packages/testing/src/index.ts"
+      ],
       "@base/testing/log-envelope": [
         "../packages/testing/src/log-envelope.ts"
       ]

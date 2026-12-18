@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 
 import { createTasksClient } from "@base/contracts";
 
-import { E2E, meta, testCase } from "../fixtures/meta.js";
+import { E2E, meta, testCase, type Meta } from "../fixtures/meta.js";
 import { API_URL, WORKER_ADMIN_URL } from "../helpers/env.js";
 
 /** Exercise the API through the generated client to check contract compatibility. */
 const api = createTasksClient({ baseUrl: API_URL });
 
-const FEATURE = { ...E2E, feature: "tasks API" };
+const FEATURE: Meta = { ...E2E, feature: "api" };
 
 /** Task jobs the worker ran to completion, from its Prometheus /metrics text. */
 async function workerProcessed(
@@ -28,8 +28,8 @@ async function workerProcessed(
 }
 
 test.describe("tasks API", () => {
-  test("create → read → list @smoke", async () => {
-    await meta(FEATURE);
+  test("tasks are created, read, and listed", { tag: "@smoke" }, async () => {
+    await meta({ ...FEATURE, tags: ["e2e", "smoke"] });
     await testCase("NB-511", "the tasks vertical works end to end over HTTP");
     const created = await api.POST("/tasks", { body: { title: "e2e task" } });
     expect(created.response.status).toBe(201);

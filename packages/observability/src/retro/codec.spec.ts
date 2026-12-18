@@ -11,7 +11,7 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { testCase } from "@base/testing";
+import { meta, testCase } from "@base/testing";
 
 import { asSampled, SpanCodec } from "./codec.js";
 
@@ -62,6 +62,7 @@ function roundTrip(codec: SpanCodec, span: ReadableSpan): ReadableSpan | undefin
 }
 
 describe("retroactive sampling codec", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   it("restores a span with everything on it, as a sampled one", async () => {
     await testCase("NB-1355", "Retro buffer: a span survives the buffer unchanged");
     const [child, root] = finished((tracer) => {
@@ -125,7 +126,8 @@ describe("retroactive sampling codec", () => {
     );
   });
 
-  it("restores any attributes, names and times an instrumentation may record", () => {
+  it("restores any attributes, names and times an instrumentation may record", async () => {
+    await testCase("NB-2143", "retroactive sampling codec");
     const value = fc.oneof(
       fc.string(),
       fc.boolean(),
@@ -164,7 +166,8 @@ describe("retroactive sampling codec", () => {
     );
   });
 
-  it("writes a scope out once the table of scopes is full", () => {
+  it("writes a scope out once the table of scopes is full", async () => {
+    await testCase("NB-2144", "retroactive sampling codec");
     const codec = new SpanCodec();
     const spans = finished((tracer) => {
       tracer.startSpan("first").end();
@@ -185,7 +188,8 @@ describe("retroactive sampling codec", () => {
     }
   });
 
-  it("refuses bytes that are not a span instead of exporting garbage", () => {
+  it("refuses bytes that are not a span instead of exporting garbage", async () => {
+    await testCase("NB-2145", "retroactive sampling codec");
     const codec = new SpanCodec();
     const [span] = finished((tracer) => {
       tracer.startSpan("ok").end();
@@ -200,7 +204,8 @@ describe("retroactive sampling codec", () => {
     expect(decode("")).toBeUndefined();
   });
 
-  it("exports a live span as sampled without touching the span itself", () => {
+  it("exports a live span as sampled without touching the span itself", async () => {
+    await testCase("NB-2146", "retroactive sampling codec");
     const [span] = finished((tracer) => {
       const s = tracer.startSpan("live", { attributes: { a: 1 } });
       s.addEvent("e");
@@ -217,7 +222,8 @@ describe("retroactive sampling codec", () => {
     expect(view(exported)).toEqual(expected);
   });
 
-  it("restores links and events field for field, the absent ones absent", () => {
+  it("restores links and events field for field, the absent ones absent", async () => {
+    await testCase("NB-2147", "retroactive sampling codec");
     const [base] = finished((tracer) => {
       tracer.startSpan("base").end();
     }) as [ReadableSpan];
@@ -246,7 +252,8 @@ describe("retroactive sampling codec", () => {
     expect(Object.hasOwn(asSampled(base), "parentSpanContext")).toBe(false);
   });
 
-  it("names a scope by one number however many spans it has", () => {
+  it("names a scope by one number however many spans it has", async () => {
+    await testCase("NB-2148", "retroactive sampling codec");
     const codec = new SpanCodec();
     const [span] = finished((tracer) => {
       tracer.startSpan("same").end();

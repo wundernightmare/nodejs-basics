@@ -1,7 +1,7 @@
 import type { Meter } from "@opentelemetry/api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { captureMetrics, metricValue, testCase } from "@base/testing";
+import { captureMetrics, meta, metricValue, testCase } from "@base/testing";
 
 import {
   encodeEnvelope,
@@ -143,6 +143,7 @@ function build(config: TierCacheConfig): TierCache<number> {
 }
 
 describe("tier cache envelope", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("round-trips and rejects what it did not write", async () => {
     await testCase("NB-1172", "tier cache: envelope carries both deadlines and is never trusted");
     expect(parseEnvelope(encodeEnvelope(5, 9, '{"a":"x|y"}'))).toEqual({
@@ -168,6 +169,7 @@ describe("tier cache envelope", () => {
 });
 
 describe("RemoteBreaker", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("opens after consecutive failures and re-opens on one failed probe", async () => {
     await testCase(
       "NB-1173",
@@ -194,6 +196,7 @@ describe("RemoteBreaker", () => {
 });
 
 describe("TierCache", () => {
+  meta({ feature: "data", owner: "@team-platform", tags: ["unit"] });
   it("serves a fresh value from L1 alone", async () => {
     await testCase("NB-1174", "tier cache: a fresh value costs no I/O");
     const server = new FakeServer();
@@ -265,7 +268,7 @@ describe("TierCache", () => {
 
   it("falls back to an expired L2 value when L1 has none", async () => {
     await testCase(
-      "NB-1178",
+      "NB-2017",
       "tier cache: stale-if-error serves an expired value for its grace only",
     );
     const server = new FakeServer();
@@ -281,7 +284,7 @@ describe("TierCache", () => {
 
   it("without the grace an expired value is an error when the source fails", async () => {
     await testCase(
-      "NB-1178",
+      "NB-2018",
       "tier cache: stale-if-error serves an expired value for its grace only",
     );
     const { cache, source, advance } = rig(undefined);
@@ -310,7 +313,7 @@ describe("TierCache", () => {
   });
 
   it("bounds an L2 that does not answer", async () => {
-    await testCase("NB-1179", "tier cache: an unreachable L2 never fails a read");
+    await testCase("NB-2019", "tier cache: an unreachable L2 never fails a read");
     const server = new FakeServer();
     server.hanging = true;
     const { cache, source } = rig(server, { remoteTimeoutMs: 20, breakerThreshold: 1 });
@@ -398,7 +401,7 @@ describe("TierCache", () => {
   });
 
   it("does not keep an L2 hit that raced a published invalidation", async () => {
-    await testCase("NB-1183", "tier cache: a load racing an invalidation is not cached anywhere");
+    await testCase("NB-2020", "tier cache: a load racing an invalidation is not cached anywhere");
     const server = new FakeServer();
     const writer = rig(server);
     writer.source.rows.set("k", 1);
@@ -439,7 +442,7 @@ describe("TierCache", () => {
   });
 
   it("has no subscription when invalidation is disabled", async () => {
-    await testCase("NB-1184", "tier cache: a reconnected subscription empties L1");
+    await testCase("NB-2021", "tier cache: a reconnected subscription empties L1");
     const server = new FakeServer();
     const { cache, source } = rig(server, { disableInvalidation: true });
     source.rows.set("k", 1);
@@ -742,7 +745,7 @@ describe("TierCache", () => {
   });
 
   it("does not start a lookup for a caller that has already gone", async () => {
-    await testCase("NB-1191", "tier cache: each caller honours its own signal");
+    await testCase("NB-2022", "tier cache: each caller honours its own signal");
     const { cache, source } = rig(undefined);
     source.rows.set("k", 1);
     await expect(cache.get("k", AbortSignal.abort(new Error("already gone")))).rejects.toThrow(
@@ -788,7 +791,7 @@ describe("TierCache", () => {
   });
 
   it("starts nothing for a caller that has already gone, whatever the source does", async () => {
-    await testCase("NB-1191", "tier cache: each caller honours its own signal");
+    await testCase("NB-2023", "tier cache: each caller honours its own signal");
     const { cache, source } = rig(undefined);
     source.failing = true; // a lookup nobody waits for would end in an unhandled rejection
     await expect(cache.get("k", AbortSignal.abort(new Error("already gone")))).rejects.toThrow(
@@ -817,7 +820,7 @@ describe("TierCache", () => {
   });
 
   it("takes from L2 strictly before each deadline", async () => {
-    await testCase("NB-1343", "tier cache: a deadline is the first moment a value is too old");
+    await testCase("NB-2024", "tier cache: a deadline is the first moment a value is too old");
     const server = new FakeServer();
     const writer = rig(server);
     writer.source.rows.set("k", 1);
@@ -866,7 +869,7 @@ describe("TierCache", () => {
 
   it("serves an expired value strictly within the grace", async () => {
     await testCase(
-      "NB-1178",
+      "NB-2025",
       "tier cache: stale-if-error serves an expired value for its grace only",
     );
     const local = rig(undefined, { staleIfErrorMs: 5_000 });
@@ -894,7 +897,7 @@ describe("TierCache", () => {
   });
 
   it("a failed refresh is a failed refresh even with the grace on", async () => {
-    await testCase("NB-1190", "tier cache: a failed refresh keeps the stale value");
+    await testCase("NB-2026", "tier cache: a failed refresh keeps the stale value");
     const { cache, source, advance, warn } = rig(undefined, { staleIfErrorMs: 5_000 });
     source.rows.set("k", 1);
     await cache.get("k");
@@ -908,7 +911,7 @@ describe("TierCache", () => {
   });
 
   it("refreshes a key again once the previous refresh is over", async () => {
-    await testCase("NB-1189", "tier cache: background refreshes are bounded and one per key");
+    await testCase("NB-2027", "tier cache: background refreshes are bounded and one per key");
     // A limit of zero is no limit given: the default applies.
     const { cache, source, advance } = rig(undefined, { refreshConcurrency: 0 });
     source.rows.set("k", 1);
@@ -944,7 +947,7 @@ describe("TierCache", () => {
 
   it("invalidates on its own channel only", async () => {
     await testCase(
-      "NB-1182",
+      "NB-2028",
       "tier cache: invalidate reaches L1 of every process and tombstones L2",
     );
     const server = new FakeServer();
@@ -961,7 +964,7 @@ describe("TierCache", () => {
   });
 
   it("does not publish when invalidation is disabled, and needs no L2 to invalidate", async () => {
-    await testCase("NB-1184", "tier cache: a reconnected subscription empties L1");
+    await testCase("NB-2029", "tier cache: a reconnected subscription empties L1");
     const server = new FakeServer();
     const quiet = rig(server, { disableInvalidation: true });
     await quiet.cache.invalidate("k");
@@ -976,7 +979,7 @@ describe("TierCache", () => {
 
   it("names the L2 call that did not answer", async () => {
     await testCase(
-      "NB-1233",
+      "NB-2030",
       "tier cache: a failed remote invalidation is reported, L1 is dropped",
     );
     const server = new FakeServer();
@@ -991,7 +994,7 @@ describe("TierCache", () => {
   });
 
   it("leaves no timer behind an L2 call that answered", async () => {
-    await testCase("NB-1179", "tier cache: an unreachable L2 never fails a read");
+    await testCase("NB-2031", "tier cache: an unreachable L2 never fails a read");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const { cache, source } = rig(new FakeServer());
@@ -1004,7 +1007,7 @@ describe("TierCache", () => {
   });
 
   it("stops listening to a caller's signal once it has its answer", async () => {
-    await testCase("NB-1191", "tier cache: each caller honours its own signal");
+    await testCase("NB-2032", "tier cache: each caller honours its own signal");
     const { cache, source } = rig(undefined);
     source.rows.set("k", 1);
     const caller = new AbortController();
@@ -1015,7 +1018,7 @@ describe("TierCache", () => {
   });
 
   it("does not keep a value that an invalidation and a reset both raced", async () => {
-    await testCase("NB-1183", "tier cache: a load racing an invalidation is not cached anywhere");
+    await testCase("NB-2033", "tier cache: a load racing an invalidation is not cached anywhere");
     const server = new FakeServer();
     const { cache, source } = rig(server);
     source.rows.set("k", 1);
@@ -1037,7 +1040,7 @@ describe("TierCache", () => {
   });
 
   it("does not let a read after a reset join a lookup that began before it", async () => {
-    await testCase("NB-1342", "tier cache: a read after invalidate() never joins an older lookup");
+    await testCase("NB-2034", "tier cache: a read after invalidate() never joins an older lookup");
     const server = new FakeServer();
     const { cache, source } = rig(server);
     source.rows.set("k", 1);
@@ -1056,7 +1059,7 @@ describe("TierCache", () => {
   });
 
   it("accounts for every byte L1 holds", async () => {
-    await testCase("NB-1187", "tier cache: L1 stays within its byte budget");
+    await testCase("NB-2035", "tier cache: L1 stays within its byte budget");
     const capture = captureMetrics();
     try {
       const size =
@@ -1093,7 +1096,7 @@ describe("TierCache", () => {
   });
 
   it("counts the UTF-8 bytes of keys and encoded values", async () => {
-    await testCase("NB-1187", "tier cache: L1 stays within its byte budget for Unicode");
+    await testCase("NB-2036", "tier cache: L1 stays within its byte budget for Unicode");
     let loads = 0;
     const envelope = encodeEnvelope(clock + 1_000, clock + 10_000, '"😀"');
     const bytes = Buffer.byteLength("k" + envelope);
@@ -1116,7 +1119,7 @@ describe("TierCache", () => {
   });
 
   it("does not cancel a key's fill because another key was invalidated", async () => {
-    await testCase("NB-1183", "tier cache: invalidation affects only its key");
+    await testCase("NB-2037", "tier cache: invalidation affects only its key");
     const { cache, source } = rig(undefined);
     source.rows.set("k", 1);
     let release!: () => void;
@@ -1185,7 +1188,7 @@ describe("TierCache", () => {
   });
 
   it("takes its gauge callback back on close", async () => {
-    await testCase("NB-1192", "tier cache: close stops the running refreshes");
+    await testCase("NB-2038", "tier cache: close stops the running refreshes");
     const addCallback = vi.fn<(callback: unknown) => void>();
     const removeCallback = vi.fn<(callback: unknown) => void>();
     const meter = {
@@ -1244,7 +1247,7 @@ describe("TierCache", () => {
   });
 
   it("close waits for the lookups in flight and forgets what L1 held", async () => {
-    await testCase("NB-1192", "tier cache: close stops the running refreshes");
+    await testCase("NB-2039", "tier cache: close stops the running refreshes");
     let loads = 0;
     let wound = false;
     let reason: unknown;
@@ -1279,7 +1282,7 @@ describe("TierCache", () => {
   });
 
   it("drops the previous version of a key whose value outgrew L1", async () => {
-    await testCase("NB-1188", "tier cache: an oversize entry is served from L2 and counted");
+    await testCase("NB-2040", "tier cache: an oversize entry is served from L2 and counted");
     const size =
       1 + encodeEnvelope(clock + 1_000, clock + 10_000, '{"key":"k","version":1}').length;
     const { cache, source, advance } = rig(undefined, { maxEntryBytes: size });
@@ -1322,7 +1325,7 @@ describe("TierCache", () => {
   });
 
   it("does not trust its own L1 after the clock was stepped back", async () => {
-    await testCase("NB-1349", "tier cache: an entry from a clock ahead of this one is a miss");
+    await testCase("NB-2041", "tier cache: an entry from a clock ahead of this one is a miss");
     const { cache, source, advance } = rig(undefined, { staleIfErrorMs: 5_000 });
     source.rows.set("k", 1);
     await cache.get("k");
@@ -1350,7 +1353,7 @@ describe("TierCache", () => {
   });
 
   it("derives a fixed-size key", async () => {
-    await testCase("NB-1193", "tier cache: invalid config is rejected at construction");
+    await testCase("NB-2042", "tier cache: invalid config is rejected at construction");
     expect(keyOf("api-key-1")).toHaveLength(43);
     expect(keyOf("api-key-1")).toBe(keyOf("api-key-1"));
     expect(keyOf("api-key-1")).not.toBe(keyOf("api-key-2"));

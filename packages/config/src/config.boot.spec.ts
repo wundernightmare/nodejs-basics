@@ -44,10 +44,9 @@ async function run(
 
 describe("bootConfig — command-line flags", () => {
   meta({
-    epic: "nodejs-basics",
-    feature: "config",
+    feature: "runtime",
     owner: "@team-platform",
-    tags: ["config", "unit"],
+    tags: ["unit"],
   });
 
   let dir: string;

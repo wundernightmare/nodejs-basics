@@ -1,7 +1,7 @@
 import { context, ROOT_CONTEXT, trace, TraceFlags, type TraceState } from "@opentelemetry/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { captureSpans, type SpanCapture } from "@base/testing";
+import { captureSpans, meta, testCase, type SpanCapture } from "@base/testing";
 
 import { followDebugTrace, forceTrace, isDebugTrace, isTraceForced } from "./debug-trace.js";
 import { isDebugLogging, withDebugLogging } from "./request-context.js";
@@ -28,6 +28,7 @@ const spanContext = (sampled: boolean, entries?: Record<string, string>) => ({
 });
 
 describe("debug trace", () => {
+  meta({ feature: "telemetry", owner: "@team-platform", tags: ["unit"] });
   // For its context manager: the active span has to survive a callback.
   let capture: SpanCapture;
   beforeAll(() => {
@@ -37,7 +38,8 @@ describe("debug trace", () => {
     capture.stop();
   });
 
-  it("is a trace that is both sampled and marked", () => {
+  it("is a trace that is both sampled and marked", async () => {
+    await testCase("NB-2051", "debug trace");
     expect(isDebugTrace(spanContext(true, { dbg: "1" }))).toBe(true);
     expect(isDebugTrace(spanContext(true, { vendor: "x", dbg: "1" }))).toBe(true);
     // The mark without the flag is a trace nobody stores.
@@ -48,7 +50,8 @@ describe("debug trace", () => {
     expect(isDebugTrace(undefined)).toBe(false);
   });
 
-  it("asks the sampler through the context, and only through the one it marked", () => {
+  it("asks the sampler through the context, and only through the one it marked", async () => {
+    await testCase("NB-2052", "debug trace");
     expect(isTraceForced(ROOT_CONTEXT)).toBe(false);
     const forced = forceTrace(ROOT_CONTEXT);
     expect(isTraceForced(forced)).toBe(true);
@@ -56,7 +59,8 @@ describe("debug trace", () => {
     expect(isTraceForced(forced.setValue(Symbol("other"), true))).toBe(true);
   });
 
-  it("turns debug logging on for the work of a marked trace, and for no other", () => {
+  it("turns debug logging on for the work of a marked trace, and for no other", async () => {
+    await testCase("NB-2053", "debug trace");
     const under = (sc: ReturnType<typeof spanContext> | undefined): boolean =>
       context.with(sc === undefined ? ROOT_CONTEXT : trace.setSpanContext(ROOT_CONTEXT, sc), () =>
         followDebugTrace(() => isDebugLogging()),
